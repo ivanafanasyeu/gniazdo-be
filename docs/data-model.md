@@ -1,0 +1,219 @@
+# gniazdo — data model
+
+Draft schema (PostgreSQL + PostGIS), with the reasoning behind each table. Open points are marked with their number from [open-questions.md](open-questions.md).
+
+IDs are always our own UUIDs; external IDs are never primary keys.
+
+## users
+
+```sql
+CREATE TABLE "users" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "email" text NOT NULL UNIQUE,
+  "password_hash" text NOT NULL,
+  "language" varchar(5) NOT NULL DEFAULT 'en',
+  "email_verified_at" timestamptz,         -- NULL = not verified; required to post
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  "updated_at" timestamptz NOT NULL DEFAULT now()
+)
+```
+
+## organizations
+
+Developers and managing companies (incl. housing cooperatives). No type column: the role comes from where it is referenced.
+
+- **Developer** → `buildings.developer_id`. Built the building, so it never changes.
+- **Managing company** → `reviews.managing_company_id`. It can change (in Poland owners may vote to replace it), so the reviewer records who managed the building while they lived there. No separate history table; the current manager is read from the most recent reviews.
+- Both optional. Organization ratings are calculated from review ratings, not stored ([product.md](product.md#developers-and-managing-companies)). Who links them: Q19.
+
+```sql
+CREATE TABLE "organizations" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "name" text NOT NULL,
+  "country_code" char(2) NOT NULL,
+  "registration_id" text,                  -- PL: KRS / NIP / REGON; optional in MVP
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  "updated_at" timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (country_code, registration_id)
+);
+```
+
+## buildings
+
+Why it looks like this:
+- **External reference** (`source` + `external_id`, e.g. `osm` / `W123456`) gives an exact match with geocoder results. It's not the primary key: OSM IDs change when mappers redraw a building, provider place IDs can expire.
+- **Fallback dedup** (query below) catches the same building arriving from another search or provider: same country, same house number, within ~15 m.
+- **Structured address** (`city`, `street`, `house_number`, `postal_code`) makes dedup and filters reliable; `address` is the display string.
+- **Polish/EU quirks:** corner buildings with two numbers ("5/7"), 5A/5B in estates, staircase numbers — hence `house_number` is text. Multiple addresses per building (`building_addresses`) are not in v1; revisit when needed.
+- `country_code` is ISO 3166-1 alpha-2, because the EU follows shortly after launch.
+
+```sql
+CREATE TABLE "buildings" (
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  -- external reference (e.g. 'osm' / 'W123456')
+  "source" text NOT NULL,
+  "external_id" text NOT NULL,
+
+  "location" geography(Point, 4326) NOT NULL,
+  "country_code" char(2) NOT NULL,         -- ISO 3166-1 alpha-2
+  "city" text,
+  "street" text,
+  "house_number" text,                     -- text: "5A", "5/7"
+  "postal_code" varchar(10),
+  "address" text NOT NULL,                 -- display string
+
+  "developer_id" uuid REFERENCES organizations(id),  -- optional; never changes
+
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  "updated_at" timestamptz NOT NULL DEFAULT now(),
+
+  UNIQUE (source, external_id)
+);
+```
+
+Fallback dedup check before insert:
+
+```sql
+SELECT id FROM buildings
+WHERE country_code = $1
+  AND lower(house_number) = lower($2)
+  AND ST_DWithin(location, $3::geography, 15)
+LIMIT 1;
+```
+
+Address search column and indexes:
+
+```sql
+ALTER TABLE buildings ADD COLUMN address_search tsvector
+  GENERATED ALWAYS AS (to_tsvector('simple', address)) STORED;
+
+CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search);
+CREATE INDEX idx_buildings_country ON buildings(country_code);
+CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
+```
+
+## reviews
+
+Why it looks like this:
+- **Ratings are lived experience only** ([product.md](product.md#what-gets-rated)). `noise_outside` is perceived noise — it depends on `floor` and `position` (courtyard side on the 8th floor vs street side on the 1st). `transport` is experienced reliability/traffic, not stop counts.
+- **One review per user per building**, edited in place, with every previous version in `review_revisions`.
+  - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
+- **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later (Q14). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
+- **`status`** supports hybrid moderation ([compliance.md](compliance.md#moderation)).
+
+```sql
+CREATE TYPE building_side AS ENUM ('n','s','e','w');
+CREATE TYPE resident_type AS ENUM ('tenant','owner');
+CREATE TYPE review_status AS ENUM ('published','held','removed');
+
+CREATE TABLE "reviews" (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  building_id UUID NOT NULL REFERENCES buildings(id),
+  status review_status NOT NULL DEFAULT 'published',
+  managing_company_id UUID REFERENCES organizations(id),  -- optional; who managed it during lived_from–lived_to
+
+  resident_type resident_type NOT NULL,
+  lived_from date NOT NULL,                -- month precision: always day 1
+  lived_to date,                           -- NULL = still lives there
+  CHECK (extract(day FROM lived_from) = 1),
+  CHECK (lived_to IS NULL OR (extract(day FROM lived_to) = 1 AND lived_to >= lived_from)),
+
+  floor INTEGER NOT NULL,
+  position building_side[] NOT NULL,
+  description TEXT,
+
+  noise_outside SMALLINT CHECK (noise_outside BETWEEN 1 AND 5),
+  noise_inside SMALLINT CHECK (noise_inside BETWEEN 1 AND 5),
+  comfort SMALLINT CHECK (comfort BETWEEN 1 AND 5),
+  payments SMALLINT CHECK (payments BETWEEN 1 AND 5),
+  utilities_services SMALLINT CHECK (utilities_services BETWEEN 1 AND 5),
+  managing_company SMALLINT CHECK (managing_company BETWEEN 1 AND 5),
+  parking SMALLINT CHECK (parking BETWEEN 1 AND 5),
+  neighbours SMALLINT CHECK (neighbours BETWEEN 1 AND 5),
+  facilities SMALLINT CHECK (facilities BETWEEN 1 AND 5),
+  temperature SMALLINT CHECK (temperature BETWEEN 1 AND 5),
+  transport SMALLINT CHECK (transport BETWEEN 1 AND 5),  -- experienced: reliability, traffic
+
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  UNIQUE (user_id, building_id)
+);
+```
+
+## review_revisions
+
+Previous versions of a review, written on every edit (same transaction as the update).
+
+```sql
+CREATE TABLE "review_revisions" (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  snapshot jsonb NOT NULL,                 -- full review row as it was before the edit
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_review_revisions_review ON review_revisions(review_id, created_at);
+```
+
+Why: an audit trail for moderation and defamation disputes, and against editing back and forth to game scores. `jsonb` snapshot keeps old versions readable even after columns are added or renamed.
+
+## Deletion
+Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
+- Deleting a review deletes its revisions, reports and verifications (cascade).
+- Deleting a user deletes their reviews (and everything above), verifications and tokens.
+
+## api_keys
+
+```sql
+CREATE TABLE "api_keys" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "key_data" varchar NOT NULL,
+  "valid_until" timestamptz NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT now()
+)
+```
+
+Open (Q12): key ownership, scopes, rate limits, storing a hash instead of the raw key.
+
+## verifications (post-MVP)
+
+Outcomes only, never documents. See [decisions/0008](decisions/0008-verification.md).
+
+```sql
+CREATE TYPE verification_type AS ENUM ('identity','residence');
+
+CREATE TABLE "verifications" (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type verification_type NOT NULL,
+  review_id UUID REFERENCES reviews(id) ON DELETE CASCADE,  -- residence: which review it backs
+  method text NOT NULL,                    -- e.g. 'veriff', 'manual_bill', 'manual_contract'
+  provider_reference text,                 -- provider's id, no personal data
+  verified_at timestamptz NOT NULL,
+  CHECK (type <> 'residence' OR review_id IS NOT NULL)
+);
+```
+
+## reports (before go-live)
+
+```sql
+CREATE TYPE report_status AS ENUM ('open','resolved_kept','resolved_removed');
+
+CREATE TABLE "reports" (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  reporter_user_id UUID REFERENCES users(id) ON DELETE SET NULL,  -- NULL = anonymous / not logged in
+  reason text NOT NULL,                    -- enum later: personal_data, defamation, fake, spam, other
+  details text,
+  status report_status NOT NULL DEFAULT 'open',
+  statement_of_reasons text,               -- sent to the review author (DSA Art. 17)
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+```
+
+## Out of scope
+Utility, heating, water, internet and electricity providers ([product.md](product.md#developers-and-managing-companies)).

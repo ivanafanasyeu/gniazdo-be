@@ -1,0 +1,49 @@
+# gniazdo — compliance
+
+Legal requirements, content rules and the go-live checklist. This is the basis for the T&C, review guidelines and privacy policy on `/documents`.
+
+The DSA applies from the first day reviews are **public**. A closed demo is fine; open sign-ups count as live.
+
+## Principles
+- **Store as little personal data as possible.**
+- **Never keep documents** (IDs, contracts, bills) — only verification outcomes.
+- **Companies may be rated; private individuals may not.**
+
+## Review content rules
+- No personal data: no neighbour names, flat numbers tied to people, phone numbers, emails.
+- No reviews of private landlords as persons, no landlord names.
+- Developers and managing companies may be named and rated.
+
+## Moderation
+Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
+- Reviews publish immediately.
+- Automatically held (`reviews.status = 'held'`): text with phone / email / name-like patterns, reviews from brand-new accounts, bursts of reviews on one building.
+- Anyone can report a review; the author is told why when it is hidden or removed.
+
+## Laws
+
+| Law | What it requires from us |
+| --- | --- |
+| **DSA** (Digital Services Act) | Report mechanism for anyone (Art. 16); statement of reasons to the author when content is restricted (Art. 17); moderation rules in T&C (Art. 14); contact point (Art. 11–12). Liability exemption (Art. 6) only if we act quickly on reported illegal content. Micro/small companies are exempt from the heavier platform duties. |
+| **Omnibus Directive** (2019/2161, in PL since 2023) | State publicly whether and how we ensure reviews come from real users. Fake reviews are banned. |
+| **GDPR** | Data minimisation; right to erasure (we hard-delete, see [data-model.md](data-model.md#deletion)); ID checks involve biometric data (special category) — handled by the provider, we keep only the outcome; if AI checks documents: DPA, EU processing, zero retention, a human confirms or the user can appeal (Art. 22). |
+| **Polish civil law** (dobra osobiste) | Companies have personal rights too — expect defamation complaints from managing companies/developers. Review revisions are the audit trail. |
+
+## Our verification policy (to publish, Omnibus)
+- MVP: every reviewer has a verified email.
+- Post-MVP: optional identity verification (third-party provider) and residence verification (manual check of a bill or contract, document deleted after the check), shown as badges. Details: [decisions/0008](decisions/0008-verification.md).
+
+## Data deletion
+- User deletes a review → review, revisions and related reports/verifications are deleted immediately. GDPR allows keeping data for legal claims but does not require it; we don't keep it.
+- User deletes the account → everything linked to it is deleted.
+- Residence documents → deleted after the decision, auto-deleted after ~7 days at most.
+
+## Go-live checklist
+- [ ] Report button on every review
+- [ ] `reports` table, admin tool to resolve reports
+- [ ] Statement of reasons sent to authors
+- [ ] Automatic holding of suspicious reviews
+- [ ] `/documents`: T&C with moderation rules and review content rules
+- [ ] `/documents`: privacy policy (incl. deletion behaviour)
+- [ ] `/documents`: review verification policy
+- [ ] Contact point

@@ -1,0 +1,95 @@
+# gniazdo — architecture
+
+Related: [product.md](product.md) · [data-model.md](data-model.md) · [compliance.md](compliance.md) · [open-questions.md](open-questions.md) · [decisions/](decisions/)
+
+## Components
+- **gniazdo-fe** — Astro site. Mostly server-rendered pages built from the URL; small interactive parts (account, forms). Pages: `../gniazdo-fe/docs/routes.md`.
+- **gniazdo-be** — NestJS API, modular monolith.
+- **PostgreSQL + PostGIS** — main store (`geography` type for building location).
+- **Geocoder** — OSM-based address autocomplete behind a `GeocodingProvider` interface (see below).
+- **Post-MVP:** ID verification provider (Q17), object storage + job queue for residence documents, B2B clients via public API / MCP.
+
+## Backend structure
+One domain layer, thin entry points per consumer. Why and alternatives: [decisions/0007](decisions/0007-api-structure.md).
+
+```
+ browser ──▶ /api         (internal BFF, session cookie)      ┐
+ partner ──▶ /public/v1   (stable REST, API key)  post-MVP    ├─▶ domain services ─▶ Postgres, geocoder, ID provider
+ AI agent──▶ MCP server   (post-MVP)                          ┘
+```
+
+MVP builds only the domain services and `/api`.
+
+## Connections
+- **gniazdo-fe ↔ gniazdo-be:** `/api`, sessions in http-only cookies. Domain setup (subdomain vs Astro proxy) is Q15.
+- **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
+- **Post-MVP:** `/public/v1` with API keys (Q12) and an MCP server (Q5).
+
+## Geocoding
+OSM-based provider — Photon, Geoapify or OpenCage (final pick: Q6) — wrapped in a `GeocodingProvider` interface so switching touches only the adapter.
+
+Why not the others:
+- **Public Nominatim** — usage policy forbids autocomplete, 1 req/s.
+- **Google Places** — terms require a Google map and restrict storage; expensive; against the no-Google preference.
+- **PRG (Polish official address points)** — great for Poland, but doesn't cover the EU.
+
+## Address search and building lookup
+Addresses are not stored as a library up front. Suggestions come from the geocoder; the `buildings` table fills itself over time, so repeat searches stop hitting the external service.
+
+Search:
+```
+[Frontend input + debounce 300ms]
+        ↓
+[GET /search?q=&country=]
+        ↓
+  1. Query buildings (tsvector full-text)  ← fast, free
+  2. If < 3 results → call geocoder
+  3. Return merged, deduplicated list
+```
+
+Results are restricted to a country. DB query used in step 1:
+```sql
+WHERE address_search @@ plainto_tsquery('simple', $1)
+  AND country_code = $2
+```
+
+Selection:
+```
+User picks a suggestion
+        ↓
+Look up buildings by (source, external_id)
+        ↓ not found?
+Fallback: same country + house number within ~15 m
+        ↓
+found     → show reviews
+not found → "no reviews yet" + option to add a review
+        ↓ only if the user submits a review
+INSERT building + review (one transaction)
+```
+
+A building row is created only when the first review is submitted, never on search alone. Identity rules: `buildings` in [data-model.md](data-model.md).
+
+## Residence verification (post-MVP)
+Manual check of a utility bill or contract; the document is never kept ([decisions/0008](decisions/0008-verification.md)). "Claim check" pattern:
+
+```
+User uploads file ─▶ object storage (S3-compatible, encrypted, lifecycle auto-delete ~7 days)
+        │
+        └─▶ job queue (pg-boss or BullMQ) ── only the file reference
+                    ↓
+        reviewer (person, or AI pre-check + person) opens a short-lived presigned URL
+                    ↓
+        outcome saved to `verifications` ─▶ file deleted
+```
+
+Kafka is not used for this: it is an event log, not blob storage (~1 MB message default), and single messages can't be reliably deleted.
+
+## Caching (later, only if needed)
+Start without Redis. Add it only when metrics show repeated identical queries under load.
+```
+Client → Redis (TTL 24h, key "suggest:{country}:{query_prefix}")
+              ↓ miss
+         DB
+              ↓ miss
+         Geocoder → save to DB + Redis
+```
