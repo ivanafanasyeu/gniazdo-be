@@ -17,6 +17,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0008](0008-verification.md) | Verification: email in MVP, identity and residence later, no documents kept | accepted |
 | [0009](0009-moderation-and-deletion.md) | Hybrid moderation and hard deletion | accepted |
 
+
 ## Template
 
 ```markdown

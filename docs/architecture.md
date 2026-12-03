@@ -69,6 +69,8 @@ INSERT building + review (one transaction)
 
 A building row is created only when the first review is submitted, never on search alone. Identity rules: `buildings` in [data-model.md](data-model.md).
 
+The lookup-or-create runs on the primary inside the review transaction, so concurrent first reviews don't create duplicates: `INSERT … ON CONFLICT (source, external_id)` for exact matches, `pg_advisory_xact_lock` (country + normalised street + house number) around the ~15 m fallback ([decisions/0010](decisions/0010-cqrs.md)).
+
 ## Residence verification (post-MVP)
 Manual check of a utility bill or contract; the document is never kept ([decisions/0008](decisions/0008-verification.md)). "Claim check" pattern:
 
