@@ -1,0 +1,56 @@
+import './auth.types.js';
+import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+import type { Env } from '../config/env.js';
+import { MailModule } from '../mail/mail.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { AccountController } from './account.controller.js';
+import { AuthEventsLogger } from './auth-events.logger.js';
+import { AuthController } from './auth.controller.js';
+import { CredentialsService } from './credentials.service.js';
+import { EmailVerification } from './email-verification.handler.js';
+import { SessionAuth } from './session-auth.provider.js';
+import { SessionsController } from './sessions.controller.js';
+import { EmailTokenSchema, SessionSchema } from './storage/auth-storage.entities.js';
+import { PostgresAuthStore } from './storage/postgres-auth.store.js';
+
+/** decisions/0011. Its global guard closes every route; open one with `@Public()`. */
+@Module({
+	imports: [
+		AuthenticationModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService<Env, true>) => {
+				const webApp = new URL(config.get('WEB_APP_URL', { infer: true }));
+				return {
+					session: {
+						absoluteTtl: '30d',
+						idleTtl: '7d',
+						// The frontend may run on another origin (Astro dev server, Q15).
+						trustedOrigins: [webApp.origin],
+						// No IP address: data minimisation.
+						metadata: (req) => {
+							const ua = req.headers['user-agent'];
+							return typeof ua === 'string' ? { userAgent: ua.slice(0, 256) } : {};
+						},
+					},
+					emailVerification: { url: new URL('/verify-email', webApp).href, ttl: '24h' },
+				};
+			},
+		}),
+		MikroOrmModule.forFeature([SessionSchema, EmailTokenSchema]),
+		UsersModule,
+		MailModule,
+	],
+	controllers: [AuthController, SessionsController, AccountController],
+	providers: [
+		PostgresAuthStore,
+		SessionAuth,
+		CredentialsService,
+		EmailVerification,
+		AuthEventsLogger,
+	],
+})
+export class AuthModule {}

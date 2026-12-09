@@ -1,5 +1,6 @@
 import { STATUS_CODES } from 'node:http';
 
+import { AuthenticationError } from '@nestjs/authentication';
 import {
 	type ArgumentsHost,
 	Catch,
@@ -20,10 +21,7 @@ interface HttpExceptionBody {
 	details?: ErrorDetailDto[];
 }
 
-/**
- * Turns every error into an `ErrorResponseDto`. Unknown errors become a bare 500: the cause is
- * logged with the request id, never sent to the client.
- */
+/** Unknown errors become a bare 500: the cause is logged, never sent to the client. */
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
 	private readonly logger = new Logger(HttpErrorFilter.name);
@@ -41,6 +39,12 @@ export class HttpErrorFilter implements ExceptionFilter {
 	}
 
 	private toBody(exception: unknown): ErrorResponseDto {
+		// Thrown by AuthenticationContext.requireUser() and friends outside the guard.
+		if (exception instanceof AuthenticationError) {
+			const body = this.base(exception.status, exception.message);
+			if (exception.code) body.code = exception.code;
+			return body;
+		}
 		if (!(exception instanceof HttpException)) {
 			return this.base(HttpStatus.INTERNAL_SERVER_ERROR, 'Internal server error');
 		}

@@ -1,29 +1,24 @@
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { Logger } from 'nestjs-pino';
+import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 
-import { AppModule } from '../src/app.module.js';
+import { createTestApp } from './create-app.js';
 
 describe('App (e2e)', () => {
 	let app: INestApplication;
 
 	beforeAll(async () => {
-		const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
-		app = moduleFixture.createNestApplication({ bufferLogs: true });
-		app.useLogger(app.get(Logger));
-		await app.init();
+		app = await createTestApp();
 	});
 
 	afterAll(async () => {
 		await app.close();
 	});
 
-	it('GET /', () => {
-		return request(app.getHttpServer()).get('/').expect(200).expect('Hello World!');
+	it('GET /api', () => {
+		return request(app.getHttpServer()).get('/api').expect(200).expect('Hello World!');
 	});
 
-	it('GET /health', () => {
+	it('GET /health stays at the root', () => {
 		return request(app.getHttpServer()).get('/health').expect(200).expect({
 			status: 'ok',
 			info: {},

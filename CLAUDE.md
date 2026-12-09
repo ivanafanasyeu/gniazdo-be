@@ -1,6 +1,6 @@
 # gniazdo-be
 
-NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment buildings. PostgreSQL + PostGIS, MikroORM (not wired up yet). Package manager: pnpm.
+NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment buildings. PostgreSQL + PostGIS, MikroORM. Package manager: pnpm.
 
 @CONTEXT.md
 
@@ -36,3 +36,4 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 - When an open question is settled: write a new ADR in `docs/decisions/` and remove the question from `open-questions.md`. Never edit an accepted ADR; never reuse a number.
 - One feature = one module folder (`src/<feature>/`) with its tests next to the code.
 - Secrets: never read `.env`; `.env.example` lists the variable names.
+- Comments explain only what the code can't: why it's done this way, a constraint, a security or GDPR reason, a link to a doc/ADR/open question. Don't restate a name, a signature or what the next line visibly does (`/** Sends a new link to the user. */` on `resendVerification()`, `/** The signed-in user. */` on `me()`). No section-divider comments. If unsure, leave it out.

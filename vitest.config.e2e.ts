@@ -11,5 +11,7 @@ export default defineConfig({
 		globalSetup: ['./test/global-setup.ts'],
 		setupFiles: ['./test/setup-env.ts'],
 		hookTimeout: 120_000,
+		// One database for all files; the auth store contract truncates email_tokens.
+		fileParallelism: false,
 	},
 });

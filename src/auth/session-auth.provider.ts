@@ -1,0 +1,30 @@
+import {
+	AuthenticationRegistry,
+	SessionCookieProvider,
+	type SessionRecord,
+} from '@nestjs/authentication';
+import { Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
+
+import type { User } from '../users/user.js';
+import { UsersRepository } from '../users/users.repository.js';
+
+/** Signs requests in from the session cookie. Loads the user on every request, so a deleted user is out at once. */
+@Injectable()
+export class SessionAuth extends SessionCookieProvider<User> {
+	constructor(
+		private readonly users: UsersRepository,
+		private readonly logger: PinoLogger,
+		registry: AuthenticationRegistry,
+	) {
+		super();
+		registry.registerProvider(this);
+	}
+
+	async validate(session: SessionRecord): Promise<User | null> {
+		const user = await this.users.findById(session.userId);
+		// The pseudonymous id only: lets a request's log lines be tied to an account.
+		if (user) this.logger.assign({ userId: user.id });
+		return user;
+	}
+}

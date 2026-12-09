@@ -28,11 +28,27 @@ MVP builds only the domain services and `/api`.
 - **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
 - **Post-MVP:** `/public/v1` with API keys (Q12) and an MCP server (Q5).
 
+## Authentication
+
+Email + password, server-side sessions in an HttpOnly cookie ([decisions/0011](decisions/0011-authentication.md)). Code: `src/auth/`, `src/users/`, `src/mail/`.
+
+- Every route needs a session unless marked `@Public()`. Posting needs a verified email: `@Authenticate({ verifiedEmail: true })` (403 `email_unverified`).
+- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required).
+
+```
+sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {WEB_APP_URL}/verify-email?token=…
+                                                                  ↓ user opens it; the page POSTs the token
+                                         POST /api/auth/verify-email ─▶ users.email_verified_at = now()
+```
+
+- **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.
+- **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted (Q15).
+
 ## Errors and logs
 
 - **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponseDto`).
 - **Request id** on every response (`X-Request-Id`, also `requestId` in error bodies). An incoming `X-Request-Id` is reused only if it is a UUID.
-- **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration and request id; no headers, bodies or IP addresses. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
+- **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
 - **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).
 
 ## Geocoding
@@ -85,7 +101,7 @@ INSERT building + review (one transaction)
 
 A building row is created only when the first review is submitted, never on search alone. Identity rules: `buildings` in [data-model.md](data-model.md).
 
-The lookup-or-create runs on the primary inside the review transaction, so concurrent first reviews don't create duplicates: `INSERT … ON CONFLICT (source, external_id)` for exact matches, `pg_advisory_xact_lock` (country + normalised street + house number) around the ~15 m fallback ([decisions/0010](decisions/0010-cqrs.md)).
+The lookup-or-create runs on the primary inside the review transaction, so concurrent first reviews don't create duplicates: `INSERT … ON CONFLICT (source, external_id)` for exact matches, `pg_advisory_xact_lock` (country + normalised street + house number) around the ~15 m fallback.
 
 ## Residence verification (post-MVP)
 

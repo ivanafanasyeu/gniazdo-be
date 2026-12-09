@@ -17,6 +17,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0007](0007-api-structure.md)           | One domain layer, separate APIs per consumer                                | accepted |
 | [0008](0008-verification.md)            | Verification: email in MVP, identity and residence later, no documents kept | accepted |
 | [0009](0009-moderation-and-deletion.md) | Hybrid moderation and hard deletion                                         | accepted |
+| [0011](0011-authentication.md)          | Email + password, server-side sessions in an HttpOnly cookie                | accepted |
 
 ## Template
 

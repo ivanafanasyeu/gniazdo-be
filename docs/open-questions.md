@@ -15,6 +15,7 @@ Numbers are stable (other docs refer to them); gaps are questions already decide
 | 18  | FE client generator: openapi-typescript, orval or Hey API     | first FE API call              |
 | 19  | Who links organizations to buildings and reviews              | building the review form       |
 | 20  | Log storage and retention                                     | first deploy                   |
+| 21  | Email provider (transactional mail)                           | first deploy                   |
 
 ## 5. MCP
 
@@ -65,3 +66,7 @@ Reviewer picks or enters the developer / managing company in the review form; ad
 ## 20. Log storage and retention
 
 Where production logs go (stdout collected by the host, a log service) and how long they are kept. Logs hold no personal data by design ([compliance.md](compliance.md#logs)), but a short retention (e.g. 14–30 days) still limits risk. If a hosted service is used, it needs a DPA and EU storage.
+
+## 21. Email provider
+
+Sends verification (later password reset) emails through the `Mailer` interface ([architecture.md](architecture.md#authentication)). Until the first deploy everything goes to Mailpit locally. Leaning Resend; also consider Postmark, Amazon SES (EU region), Brevo. Checklist: DPA and EU data processing, deliverability for Polish mailboxes, SPF/DKIM/DMARC setup on our domain, free tier vs expected volume.

@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import {
 	Body,
 	ConflictException,
@@ -7,17 +8,16 @@ import {
 	type INestApplication,
 	Post,
 } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { Logger } from 'nestjs-pino';
 import request from 'supertest';
 import { z } from 'zod';
 
-import { AppModule } from '../src/app.module.js';
+import { createTestApp } from './create-app.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const thingSchema = z.object({ name: z.string().min(1), address: z.object({ city: z.string() }) });
 
+@Public()
 @Controller('test-errors')
 class ErrorsTestController {
 	@Get('boom')
@@ -41,13 +41,7 @@ describe('Error responses (e2e)', () => {
 	let app: INestApplication;
 
 	beforeAll(async () => {
-		const moduleFixture = await Test.createTestingModule({
-			imports: [AppModule],
-			controllers: [ErrorsTestController],
-		}).compile();
-		app = moduleFixture.createNestApplication({ bufferLogs: true });
-		app.useLogger(app.get(Logger));
-		await app.init();
+		app = await createTestApp({ controllers: [ErrorsTestController] });
 	});
 
 	afterAll(async () => {
@@ -55,18 +49,18 @@ describe('Error responses (e2e)', () => {
 	});
 
 	it('unknown route: 404 in the common shape, with the request id', async () => {
-		const res = await request(app.getHttpServer()).get('/nope').expect(404);
+		const res = await request(app.getHttpServer()).get('/api/nope').expect(404);
 		expect(res.body).toEqual({
 			statusCode: 404,
 			error: 'Not Found',
-			message: 'Cannot GET /nope',
+			message: 'Cannot GET /api/nope',
 			requestId: res.headers['x-request-id'],
 		});
 		expect(res.body.requestId).toMatch(UUID);
 	});
 
 	it('unexpected error: bare 500 without internals', async () => {
-		const res = await request(app.getHttpServer()).get('/test-errors/boom').expect(500);
+		const res = await request(app.getHttpServer()).get('/api/test-errors/boom').expect(500);
 		expect(res.body).toEqual({
 			statusCode: 500,
 			error: 'Internal Server Error',
@@ -77,7 +71,7 @@ describe('Error responses (e2e)', () => {
 	});
 
 	it('HttpException with a code keeps it', async () => {
-		const res = await request(app.getHttpServer()).get('/test-errors/conflict').expect(409);
+		const res = await request(app.getHttpServer()).get('/api/test-errors/conflict').expect(409);
 		expect(res.body).toMatchObject({
 			statusCode: 409,
 			error: 'Conflict',
@@ -88,7 +82,7 @@ describe('Error responses (e2e)', () => {
 
 	it('invalid body: 400 VALIDATION_FAILED with per-field details', async () => {
 		const res = await request(app.getHttpServer())
-			.post('/test-errors/things')
+			.post('/api/test-errors/things')
 			.send({ name: '', address: {} })
 			.expect(400);
 		expect(res.body).toMatchObject({
@@ -105,7 +99,7 @@ describe('Error responses (e2e)', () => {
 
 	it('malformed JSON: 400 in the common shape', async () => {
 		const res = await request(app.getHttpServer())
-			.post('/test-errors/things')
+			.post('/api/test-errors/things')
 			.set('Content-Type', 'application/json')
 			.send('{bad')
 			.expect(400);
@@ -114,7 +108,7 @@ describe('Error responses (e2e)', () => {
 
 	it('valid body passes through', () => {
 		return request(app.getHttpServer())
-			.post('/test-errors/things')
+			.post('/api/test-errors/things')
 			.send({ name: 'x', address: { city: 'Warszawa' } })
 			.expect(200, { name: 'x', address: { city: 'Warszawa' } });
 	});

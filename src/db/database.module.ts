@@ -20,7 +20,9 @@ import { createOrmConfig } from './orm.config.js';
 					DB_PASSWORD: config.get('DB_PASSWORD', { infer: true }),
 					DB_NAME: config.get('DB_NAME', { infer: true }),
 				}),
-				autoLoadEntities: true,
+				// Entities are listed in createOrmConfig (the CLI needs them too). Loading them again
+				// from forFeature() registers each twice: "Duplicate table names" at startup.
+				autoLoadEntities: false,
 			}),
 		}),
 	],

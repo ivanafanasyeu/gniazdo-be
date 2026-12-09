@@ -18,6 +18,44 @@ CREATE TABLE "users" (
 )
 ```
 
+Emails are stored trimmed and lower-cased, so the unique constraint is case-insensitive in practice. `password_hash` is scrypt in a self-describing format (`$scrypt$ln=…`), so the cost can be raised later ([decisions/0011](decisions/0011-authentication.md)).
+
+## sessions
+
+Browser sessions ([decisions/0011](decisions/0011-authentication.md)). The cookie holds a random token; only its SHA-256 is stored, so a database dump can't sign anyone in. Expired rows are deleted as new sessions are created.
+
+```sql
+CREATE TABLE "sessions" (
+  "id" text PRIMARY KEY,                   -- SHA-256 of the cookie token
+  "user_id" uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  "created_at" timestamptz NOT NULL,
+  "expires_at" timestamptz NOT NULL,       -- absolute: 30 days
+  "last_active_at" timestamptz NOT NULL,   -- idle timeout: 7 days
+  "mfa" text,                              -- unused until MFA exists
+  "metadata" jsonb                         -- { userAgent } for "where you're signed in"; no IP
+);
+CREATE INDEX ON sessions(user_id);
+CREATE INDEX ON sessions(expires_at);
+```
+
+## email_tokens
+
+Pending email verification links (later password reset). Only the token's SHA-256 is stored; the token exists only in the email. A token works once (`DELETE … RETURNING`) and only for the address it was sent to. Expired rows are deleted as new ones are saved, and the table is capped.
+
+```sql
+CREATE TABLE "email_tokens" (
+  "id" text PRIMARY KEY,                   -- SHA-256 of the token
+  "purpose" text NOT NULL,                 -- 'email-verification' | 'password-reset'
+  "user_id" uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  "email" text NOT NULL,                   -- the address the link was sent to
+  "fingerprint" text,                      -- password resets: invalidated by a password change
+  "created_at" timestamptz NOT NULL,
+  "expires_at" timestamptz NOT NULL        -- verification: 24 h
+);
+CREATE INDEX ON email_tokens(user_id, purpose);
+CREATE INDEX ON email_tokens(expires_at);
+```
+
 ## organizations
 
 Developers and managing companies (incl. housing cooperatives). No type column: the role comes from where it is referenced.
@@ -167,7 +205,7 @@ Why: an audit trail for moderation and defamation disputes, and against editing 
 Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
 - Deleting a review deletes its revisions, reports and verifications (cascade).
-- Deleting a user deletes their reviews (and everything above), verifications and tokens.
+- Deleting a user deletes their reviews (and everything above), verifications, sessions and email tokens.
 
 ## api_keys
 

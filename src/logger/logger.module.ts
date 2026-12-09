@@ -5,7 +5,6 @@ import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 import type { Env } from '../config/env.js';
 import { createPinoHttpOptions } from './logger.options.js';
 
-/** Structured logs (Pino): JSON in production and tests, pretty in development. */
 @Module({
 	imports: [
 		PinoLoggerModule.forRootAsync({

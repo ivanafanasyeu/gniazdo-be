@@ -1,7 +1,9 @@
 import { Migrator } from '@mikro-orm/migrations';
 import { defineConfig } from '@mikro-orm/postgresql';
 
+import { EmailTokenSchema, SessionSchema } from '../auth/storage/auth-storage.entities.js';
 import type { Env } from '../config/env.js';
+import { UserSchema } from '../users/user.entity.js';
 
 type DbEnv = Pick<Env, 'NODE_ENV' | 'DB_HOST' | 'DB_PORT' | 'DB_USER' | 'DB_PASSWORD' | 'DB_NAME'>;
 
@@ -13,9 +15,8 @@ export function createOrmConfig(env: DbEnv) {
 		user: env.DB_USER,
 		password: env.DB_PASSWORD,
 		dbName: env.DB_NAME,
-		// No entities yet: they come with the first feature module (registered via forFeature).
-		entities: [],
-		discovery: { warnWhenNoEntities: false },
+		// Every entity: the CLI and migrate.ts need them, and the app doesn't auto-load (database.module.ts).
+		entities: [UserSchema, SessionSchema, EmailTokenSchema],
 		extensions: [Migrator],
 		migrations: {
 			// `path` is used by plain node (dist), `pathTs` under a TS loader (CLI via tsx, vitest).
@@ -24,6 +25,10 @@ export function createOrmConfig(env: DbEnv) {
 			// Schema snapshot used to diff entities in `migration:create`; one name for every DB.
 			snapshotName: '.snapshot',
 		},
-		debug: env.NODE_ENV === 'development',
+		// SQL with `?` placeholders, never 'query-params': values include emails and password hashes.
+		debug:
+			env.NODE_ENV === 'development'
+				? ['query', 'schema', 'discovery', 'info', 'deprecated']
+				: false,
 	});
 }

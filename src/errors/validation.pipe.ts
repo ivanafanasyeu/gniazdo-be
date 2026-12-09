@@ -28,7 +28,6 @@ export function validationException(issues: Issues) {
 	return new BadRequestException(payload);
 }
 
-/** Validates parameters that declare a `schema` (Zod); failures are 400 `VALIDATION_FAILED`. */
 export function createValidationPipe() {
 	return new StandardSchemaValidationPipe({ exceptionFactory: validationException });
 }

@@ -1,4 +1,5 @@
-# Dev:         pnpm db:up && pnpm db:migrate && pnpm start:dev
+# Dev:         pnpm db:up && pnpm mail:up && pnpm db:migrate && pnpm start:dev
+#              Mailpit UI (every email the app sends): http://localhost:8025
 # Prod build:  pnpm docker:up   (db → migrate → app)
 # Values are interpolated from .env (or `docker compose --env-file <file>`).
 
@@ -9,6 +10,10 @@ x-app-env: &app-env
   DB_USER: ${DB_USER:?set DB_USER in .env}
   DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
   DB_NAME: ${DB_NAME:?set DB_NAME in .env}
+  # No production mail provider yet (Q21): the local prod build mails into Mailpit.
+  MAIL_TRANSPORT: mailpit
+  MAILPIT_URL: http://mailpit:8025
+  WEB_APP_URL: ${WEB_APP_URL:-http://localhost:4321}
 
 services:
   db:
@@ -25,6 +30,18 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 2s
       timeout: 5s
+      retries: 15
+
+  # Local mail catcher: receives everything the app sends, shows it at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - '8025:8025' # web UI + HTTP send API
+      - '1025:1025' # SMTP
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 2s
+      timeout: 3s
       retries: 15
 
   migrate:
@@ -48,6 +65,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
       interval: 5s

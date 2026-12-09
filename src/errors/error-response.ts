@@ -9,9 +9,7 @@ export class ErrorDetailDto {
  * never on `message`, which is for humans and may change.
  */
 export class ErrorResponseDto {
-	/** HTTP status code, repeated for clients that only see the body. */
 	statusCode: number;
-	/** HTTP status text, e.g. `Not Found`. */
 	error: string;
 	message: string;
 	/** Stable machine-readable code, e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`. */

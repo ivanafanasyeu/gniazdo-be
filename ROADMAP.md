@@ -4,7 +4,7 @@
 
 # Optimisation (based on metrics)
 
-- rate limiting
+- rate limiting (sign-in, sign-up and verification resend can't wait: before go-live, docs/compliance.md)
 - cache
 
 # Later (post-MVP)

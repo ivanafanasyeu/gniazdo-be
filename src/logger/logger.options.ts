@@ -7,7 +7,7 @@ import type { Env } from '../config/env.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Probes hit these every few seconds; logging them only adds noise. */
+// Probes hit these every few seconds: noise.
 const UNLOGGED_PATHS = new Set(['/health', '/ready']);
 
 /**
@@ -28,7 +28,7 @@ export const REDACT_PATHS = [
 	'*.email',
 ];
 
-/** Reuses a well-formed incoming `x-request-id` (UUID only: it lands in logs and headers). */
+// UUID only: the incoming value lands in logs and response headers.
 export function requestId(req: IncomingMessage, res: ServerResponse): string {
 	const incoming = req.headers['x-request-id'];
 	const id = typeof incoming === 'string' && UUID.test(incoming) ? incoming : randomUUID();
@@ -36,7 +36,7 @@ export function requestId(req: IncomingMessage, res: ServerResponse): string {
 	return id;
 }
 
-/** Path without the query string: queries can carry search terms typed by users. */
+// Query strings can carry search terms typed by users.
 function pathOf(url: string | undefined): string {
 	return (url ?? '').split('?', 1)[0];
 }
@@ -51,7 +51,6 @@ export function createPinoHttpOptions(env: Pick<Env, 'NODE_ENV' | 'LOG_LEVEL'>):
 			if (res.statusCode >= 400) return 'warn';
 			return 'info';
 		},
-		// No headers, no body, no IP: method, path and id are enough to follow a request.
 		serializers: {
 			req: (req: { id: string; method: string; url: string }) => ({
 				id: req.id,

@@ -44,9 +44,14 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - User deletes the account → everything linked to it is deleted.
 - Residence documents → deleted after the decision, auto-deleted after ~7 days at most.
 
+## Accounts
+
+- We store: email, scrypt password hash, language, when the email was verified; per session the token's hash, timestamps and the browser's user agent (no IP); pending email links as hashes. Details: [data-model.md](data-model.md#users), [decisions/0011](decisions/0011-authentication.md).
+- Account deletion asks for the password, then deletes the user and everything linked, immediately.
+
 ## Logs
 
-- Application logs hold no personal data: no request bodies, headers (cookies, tokens), query strings or IP addresses. Emails, passwords and tokens are redacted if code logs them by mistake. Details: [architecture.md](architecture.md#errors-and-logs).
+- Application logs hold no personal data beyond the pseudonymous user id: no request bodies, headers (cookies, tokens), query strings, IP addresses or emails. Emails, passwords and tokens are redacted if code logs them by mistake. Details: [architecture.md](architecture.md#errors-and-logs).
 - Where logs are stored and for how long: Q20.
 
 ## Go-live checklist
@@ -60,3 +65,5 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] `/documents`: review verification policy
 - [ ] Contact point
 - [ ] Log storage and retention decided (Q20)
+- [ ] Email provider chosen, with a DPA and EU processing (Q21)
+- [ ] Rate limiting on sign-in, sign-up and verification resend
