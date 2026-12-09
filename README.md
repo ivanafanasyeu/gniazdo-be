@@ -6,10 +6,10 @@ Stack: NestJS · PostgreSQL + PostGIS · MikroORM.
 
 ## Repositories
 
-| Repo | What | Docs |
-| --- | --- | --- |
-| `gniazdo-be` (this) | NestJS API | shared docs in `docs/` |
-| `../gniazdo-fe` | Astro site | UI material only (`docs/routes.md`, `docs/UI_references/`) |
+| Repo                | What       | Docs                                                       |
+| ------------------- | ---------- | ---------------------------------------------------------- |
+| `gniazdo-be` (this) | NestJS API | shared docs in `docs/`                                     |
+| `../gniazdo-fe`     | Astro site | UI material only (`docs/routes.md`, `docs/UI_references/`) |
 
 Backend and frontend are **separate repos**; all shared docs (product, architecture, data model, compliance, decisions) live here.
 
@@ -19,38 +19,63 @@ Each repo has a `CONTEXT.md` with notes and domain knowledge for AI agents.
 
 ## Docs
 
-| File | Contents |
-| --- | --- |
-| [docs/product.md](docs/product.md) | What the product is, who it serves, what gets rated |
-| [docs/architecture.md](docs/architecture.md) | Components, connections, main flows |
-| [docs/data-model.md](docs/data-model.md) | Schema with the reasoning behind it |
-| [docs/compliance.md](docs/compliance.md) | GDPR, DSA, Omnibus, content rules, go-live checklist |
-| [docs/open-questions.md](docs/open-questions.md) | Questions not decided yet |
-| [docs/decisions/](docs/decisions/) | Architecture decision records (cross-cutting decisions) |
-| [ROADMAP.md](ROADMAP.md) | What to build, in order |
-| [CONTEXT.md](CONTEXT.md) | Notes for AI agents |
+| File                                             | Contents                                                |
+| ------------------------------------------------ | ------------------------------------------------------- |
+| [docs/product.md](docs/product.md)               | What the product is, who it serves, what gets rated     |
+| [docs/architecture.md](docs/architecture.md)     | Components, connections, main flows                     |
+| [docs/data-model.md](docs/data-model.md)         | Schema with the reasoning behind it                     |
+| [docs/compliance.md](docs/compliance.md)         | GDPR, DSA, Omnibus, content rules, go-live checklist    |
+| [docs/open-questions.md](docs/open-questions.md) | Questions not decided yet                               |
+| [docs/decisions/](docs/decisions/)               | Architecture decision records (cross-cutting decisions) |
+| [ROADMAP.md](ROADMAP.md)                         | What to build, in order                                 |
+| [CONTEXT.md](CONTEXT.md)                         | Notes for AI agents                                     |
 
 ## Setup
 
+Needs Node 24, pnpm (`corepack enable`) and Docker.
+
 ```bash
 pnpm install
-cp .env.example .env
+cp .env.example .env   # values match the `db` service in docker-compose.yml
 ```
+
+Config is validated at startup ([src/config/env.ts](src/config/env.ts)); a missing or invalid variable stops the app with an error naming it.
 
 ## Run
 
+Day to day: database in Docker, app on the host.
+
 ```bash
-pnpm run start        # development
-pnpm run start:dev    # watch mode
-pnpm run start:prod   # production (after pnpm run build)
+pnpm db:up            # PostGIS on localhost:5432 (data kept in a Docker volume)
+pnpm db:migrate       # apply pending migrations
+pnpm start:dev        # watch mode on PORT (default 3000)
+pnpm db:down          # stop containers (add -v to the compose command to wipe data)
 ```
+
+Production build, as it will be deployed: `pnpm docker:up` builds the image and runs `db` → `migrate` (one-shot, applies migrations) → `app`.
+
+Probes: `GET /health` (process up, no DB) and `GET /ready` (database reachable).
+
+## Database and migrations
+
+MikroORM 7 with PostgreSQL. One config, [src/db/orm.config.ts](src/db/orm.config.ts), is used by the app, the CLI and the migrate script.
+
+```bash
+pnpm db:migration:create          # diff entities against the last snapshot → new migration
+pnpm db:migration:create:blank    # empty migration for hand-written SQL
+pnpm db:migrate                   # apply (CLI, reads .env)
+```
+
+Migrations live in `src/db/migrations` and run as a release step (`node dist/db/migrate.js`), never on app boot.
 
 ## Test, lint, format
 
 ```bash
-pnpm run test         # unit
-pnpm run test:e2e     # e2e
-pnpm run test:cov     # coverage
-pnpm run lint         # oxlint
-pnpm run fmt          # oxfmt
+pnpm test             # unit, no database
+pnpm test:e2e         # e2e against a throwaway PostGIS container (Docker must be running)
+pnpm test:cov         # coverage
+pnpm lint             # oxlint
+pnpm fmt              # oxfmt
 ```
+
+e2e tests never touch the dev database: each run starts a fresh container via Testcontainers, applies migrations, and removes it afterwards.

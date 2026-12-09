@@ -1,0 +1,7 @@
+allowBuilds:
+  # Used by tsx (MikroORM CLI loader); its script only checks the platform binary.
+  esbuild: true
+  # Transitive deps of testcontainers (dev only); their scripts build optional native add-ons.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

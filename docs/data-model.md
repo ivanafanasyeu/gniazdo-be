@@ -41,6 +41,7 @@ CREATE TABLE "organizations" (
 ## buildings
 
 Why it looks like this:
+
 - **External reference** (`source` + `external_id`, e.g. `osm` / `W123456`) gives an exact match with geocoder results. It's not the primary key: OSM IDs change when mappers redraw a building, provider place IDs can expire.
 - **Fallback dedup** (query below) catches the same building arriving from another search or provider: same country, same house number, within ~15 m.
 - **Structured address** (`city`, `street`, `house_number`, `postal_code`) makes dedup and filters reliable; `address` is the display string.
@@ -96,6 +97,7 @@ CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
 ## reviews
 
 Why it looks like this:
+
 - **Ratings are lived experience only** ([product.md](product.md#what-gets-rated)). `noise_outside` is perceived noise — it depends on `floor` and `position` (courtyard side on the 8th floor vs street side on the 1st). `transport` is experienced reliability/traffic, not stop counts.
 - **One review per user per building**, edited in place, with every previous version in `review_revisions`.
   - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
@@ -161,7 +163,9 @@ CREATE INDEX idx_review_revisions_review ON review_revisions(review_id, created_
 Why: an audit trail for moderation and defamation disputes, and against editing back and forth to game scores. `jsonb` snapshot keeps old versions readable even after columns are added or renamed.
 
 ## Deletion
+
 Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
+
 - Deleting a review deletes its revisions, reports and verifications (cascade).
 - Deleting a user deletes their reviews (and everything above), verifications and tokens.
 
@@ -216,4 +220,5 @@ CREATE TABLE "reports" (
 ```
 
 ## Out of scope
+
 Utility, heating, water, internet and electricity providers ([product.md](product.md#developers-and-managing-companies)).

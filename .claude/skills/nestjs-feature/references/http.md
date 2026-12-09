@@ -26,25 +26,38 @@ When the API contract fixes a different error body, map every `HttpException` in
 
 ```typescript
 // src/common/http-error.filter.ts
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+	ArgumentsHost,
+	Catch,
+	ExceptionFilter,
+	HttpException,
+	HttpStatus,
+	Logger,
+} from '@nestjs/common';
 import type { Response } from 'express';
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
-  private readonly logger = new Logger(HttpErrorFilter.name);
+	private readonly logger = new Logger(HttpErrorFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
-    const res = host.switchToHttp().getResponse<Response>();
-    if (exception instanceof HttpException) {
-      const body = exception.getResponse();
-      const message =
-        typeof body === 'string' ? body : [(body as { message?: string | string[] }).message ?? exception.message].flat().join('; ');
-      res.status(exception.getStatus()).json({ code: exception.getStatus(), detail: message }); // the contract's shape
-      return;
-    }
-    this.logger.error(exception);
-    res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({ code: 500, detail: 'Internal server error' });
-  }
+	catch(exception: unknown, host: ArgumentsHost) {
+		const res = host.switchToHttp().getResponse<Response>();
+		if (exception instanceof HttpException) {
+			const body = exception.getResponse();
+			const message =
+				typeof body === 'string'
+					? body
+					: [(body as { message?: string | string[] }).message ?? exception.message]
+							.flat()
+							.join('; ');
+			res.status(exception.getStatus()).json({ code: exception.getStatus(), detail: message }); // the contract's shape
+			return;
+		}
+		this.logger.error(exception);
+		res
+			.status(HttpStatus.INTERNAL_SERVER_ERROR)
+			.json({ code: 500, detail: 'Internal server error' });
+	}
 }
 
 // main.ts
@@ -64,7 +77,7 @@ An unparseable JSON body is a 400 from the body parser, which reaches the filter
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-  rawBody: true, // keeps req.rawBody (a Buffer) for webhook signature checks
+	rawBody: true, // keeps req.rawBody (a Buffer) for webhook signature checks
 });
 app.useBodyParser('json', { limit: '100kb' }); // larger bodies: 413
 app.setGlobalPrefix('api', { exclude: ['health'] }); // /api/notes, but /health stays at the root
@@ -84,15 +97,15 @@ await app.listen(process.env.PORT ?? 3000);
 ```typescript
 @Injectable()
 export class RequestIdInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const http = context.switchToHttp();
-    const req = http.getRequest<Request>();
-    const res = http.getResponse<Response>();
-    const incoming = req.header('x-request-id');
-    const id = incoming && /^[\w.-]{1,128}$/.test(incoming) ? incoming : randomUUID();
-    res.setHeader('X-Request-Id', id);
-    return next.handle();
-  }
+	intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+		const http = context.switchToHttp();
+		const req = http.getRequest<Request>();
+		const res = http.getResponse<Response>();
+		const incoming = req.header('x-request-id');
+		const id = incoming && /^[\w.-]{1,128}$/.test(incoming) ? incoming : randomUUID();
+		res.setHeader('X-Request-Id', id);
+		return next.handle();
+	}
 }
 // AppModule providers: { provide: APP_INTERCEPTOR, useClass: RequestIdInterceptor }
 ```
@@ -153,15 +166,15 @@ import { Observable, finalize, map } from 'rxjs';
 
 @Controller()
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+	constructor(private readonly events: EventsService) {}
 
-  @Sse('events')
-  stream(@CurrentUser() user: User): Observable<MessageEvent> {
-    return this.events.forUser(user.id).pipe(
-      map((e): MessageEvent => ({ type: e.type, data: e.payload })), // event name; data is a string or an object
-      finalize(() => this.events.release(user.id)), // runs on disconnect too
-    );
-  }
+	@Sse('events')
+	stream(@CurrentUser() user: User): Observable<MessageEvent> {
+		return this.events.forUser(user.id).pipe(
+			map((e): MessageEvent => ({ type: e.type, data: e.payload })), // event name; data is a string or an object
+			finalize(() => this.events.release(user.id)), // runs on disconnect too
+		);
+	}
 }
 ```
 
@@ -176,21 +189,21 @@ export class EventsController {
 ```typescript
 @Injectable()
 export class StreamRevocations {
-  private readonly revoked = new Subject<string>();
-  /** Emits when `credentialId` is revoked. */
-  until(credentialId: string) {
-    return this.revoked.pipe(filter((id) => id === credentialId));
-  }
-  revoke(credentialId: string) {
-    this.revoked.next(credentialId);
-  }
+	private readonly revoked = new Subject<string>();
+	/** Emits when `credentialId` is revoked. */
+	until(credentialId: string) {
+		return this.revoked.pipe(filter((id) => id === credentialId));
+	}
+	revoke(credentialId: string) {
+		this.revoked.next(credentialId);
+	}
 }
 
 // in the SSE handler: the response ends when this key (or session, or user) is revoked
 return this.events.forUser(user.id).pipe(
-  map((e): MessageEvent => ({ type: e.type, data: e.payload })),
-  takeUntil(this.revocations.until(keyId)),
-  finalize(() => this.events.release(user.id)),
+	map((e): MessageEvent => ({ type: e.type, data: e.payload })),
+	takeUntil(this.revocations.until(keyId)),
+	finalize(() => this.events.release(user.id)),
 );
 
 // wherever the credential is revoked: API key deleted, session ended, user deleted

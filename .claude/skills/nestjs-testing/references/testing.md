@@ -11,22 +11,22 @@ import { NotesService } from './notes.service.js';
 import { NotesRepository } from './notes.repository.js';
 
 describe('NotesService', () => {
-  const repository = { findById: vi.fn(), update: vi.fn() };
-  let service: NotesService;
+	const repository = { findById: vi.fn(), update: vi.fn() };
+	let service: NotesService;
 
-  beforeEach(async () => {
-    vi.resetAllMocks();
-    const moduleRef = await Test.createTestingModule({
-      providers: [NotesService, { provide: NotesRepository, useValue: repository }],
-    }).compile();
-    service = moduleRef.get(NotesService);
-  });
+	beforeEach(async () => {
+		vi.resetAllMocks();
+		const moduleRef = await Test.createTestingModule({
+			providers: [NotesService, { provide: NotesRepository, useValue: repository }],
+		}).compile();
+		service = moduleRef.get(NotesService);
+	});
 
-  it('answers 404 for a missing note', async () => {
-    repository.findById.mockResolvedValue(null);
-    await expect(service.rename('n1', 'x')).rejects.toThrow(NotFoundException);
-    expect(repository.update).not.toHaveBeenCalled();
-  });
+	it('answers 404 for a missing note', async () => {
+		repository.findById.mockResolvedValue(null);
+		await expect(service.rename('n1', 'x')).rejects.toThrow(NotFoundException);
+		expect(repository.update).not.toHaveBeenCalled();
+	});
 });
 ```
 
@@ -45,15 +45,18 @@ expect(policy.before({ ...alice, role: 'admin' })).toBe(true);
 
 // A service with the real policy and module, no HTTP: a denial stays an AuthorizationError here.
 const moduleRef = await Test.createTestingModule({
-  imports: [AuthorizationModule.forRoot()],
-  providers: [
-    NotesService,
-    NotePolicy,
-    { provide: QuotaService, useValue: { maxNotesFor: vi.fn().mockResolvedValue(0) } },
-    { provide: AuthenticationContext, useValue: { requireUser: () => alice } },
-  ],
+	imports: [AuthorizationModule.forRoot()],
+	providers: [
+		NotesService,
+		NotePolicy,
+		{ provide: QuotaService, useValue: { maxNotesFor: vi.fn().mockResolvedValue(0) } },
+		{ provide: AuthenticationContext, useValue: { requireUser: () => alice } },
+	],
 }).compile();
-await expect(moduleRef.get(NotesService).create('x')).rejects.toMatchObject({ reason: 'forbidden', ability: 'createMore' });
+await expect(moduleRef.get(NotesService).create('x')).rejects.toMatchObject({
+	reason: 'forbidden',
+	ability: 'createMore',
+});
 ```
 
 ## End to end
@@ -71,49 +74,64 @@ import request from 'supertest';
 import { configureApp } from '../src/app.setup.js';
 
 describe('Notes (e2e)', () => {
-  let app: INestApplication;
-  const dir = mkdtempSync(join(tmpdir(), 'e2e-'));
+	let app: INestApplication;
+	const dir = mkdtempSync(join(tmpdir(), 'e2e-'));
 
-  beforeAll(async () => {
-    process.env.DATABASE_FILE = join(dir, 'test.db');
-    const { AppModule } = await import('../src/app.module.js'); // after the env: module options read it on import
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PasswordHasher)
-      .useValue(new PasswordHasher({ logN: 10 }))
-      .overrideProvider(ThrottlerGuard) // works when the app registers it with useExisting (below)
-      .useValue({ canActivate: () => true })
-      .compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app); // the same pipes, filters and prefix as main.ts
-    await app.init(); // no port needed
-  });
+	beforeAll(async () => {
+		process.env.DATABASE_FILE = join(dir, 'test.db');
+		const { AppModule } = await import('../src/app.module.js'); // after the env: module options read it on import
+		const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+			.overrideProvider(PasswordHasher)
+			.useValue(new PasswordHasher({ logN: 10 }))
+			.overrideProvider(ThrottlerGuard) // works when the app registers it with useExisting (below)
+			.useValue({ canActivate: () => true })
+			.compile();
+		app = moduleRef.createNestApplication();
+		configureApp(app); // the same pipes, filters and prefix as main.ts
+		await app.init(); // no port needed
+	});
 
-  afterAll(async () => {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
-  });
+	afterAll(async () => {
+		await app.close();
+		rmSync(dir, { recursive: true, force: true });
+	});
 
-  const tokenFor = async (email: string) => {
-    const user = await app.get(UsersRepository).create(email, 'unused-hash');
-    const { accessToken } = await app.get(TokenService).issue(String(user.id)); // no sign-in route needed
-    return `Bearer ${accessToken}`;
-  };
+	const tokenFor = async (email: string) => {
+		const user = await app.get(UsersRepository).create(email, 'unused-hash');
+		const { accessToken } = await app.get(TokenService).issue(String(user.id)); // no sign-in route needed
+		return `Bearer ${accessToken}`;
+	};
 
-  it('signs in through the real route', async () => {
-    await request(app.getHttpServer()).post('/auth/sign-up').send({ email: 'a@test.io', password: 'correct horse battery' }).expect(201);
-    const { body } = await request(app.getHttpServer()).post('/auth/token').send({ email: 'a@test.io', password: 'correct horse battery' }).expect(200);
-    await request(app.getHttpServer()).get('/me').set('authorization', `Bearer ${body.accessToken}`).expect(200);
-  });
+	it('signs in through the real route', async () => {
+		await request(app.getHttpServer())
+			.post('/auth/sign-up')
+			.send({ email: 'a@test.io', password: 'correct horse battery' })
+			.expect(201);
+		const { body } = await request(app.getHttpServer())
+			.post('/auth/token')
+			.send({ email: 'a@test.io', password: 'correct horse battery' })
+			.expect(200);
+		await request(app.getHttpServer())
+			.get('/me')
+			.set('authorization', `Bearer ${body.accessToken}`)
+			.expect(200);
+	});
 
-  it('rejects a note without a title', async () => {
-    await request(app.getHttpServer()).post('/notes').set('authorization', await tokenFor('b@test.io')).send({}).expect(400);
-  });
+	it('rejects a note without a title', async () => {
+		await request(app.getHttpServer())
+			.post('/notes')
+			.set('authorization', await tokenFor('b@test.io'))
+			.send({})
+			.expect(400);
+	});
 
-  it('runs service code as a user, without HTTP', async () => {
-    const user = await app.get(UsersRepository).create('c@test.io', 'unused-hash');
-    const note = await app.get(AuthenticationContext).run({ user }, () => app.get(NotesService).create('from a test'));
-    expect(note.ownerId).toBe(user.id);
-  });
+	it('runs service code as a user, without HTTP', async () => {
+		const user = await app.get(UsersRepository).create('c@test.io', 'unused-hash');
+		const note = await app
+			.get(AuthenticationContext)
+			.run({ user }, () => app.get(NotesService).create('from a test'));
+		expect(note.ownerId).toBe(user.id);
+	});
 });
 ```
 
@@ -133,16 +151,16 @@ Checked with a limit of 1 request: with this registration, `.overrideProvider(Th
 
 ```typescript
 it('streams three ticks', async () => {
-  const res = await request(app.getHttpServer())
-    .get('/stream')
-    .buffer(true)
-    .parse((response, done) => {
-      let text = '';
-      response.on('data', (chunk: Buffer) => (text += chunk));
-      response.on('end', () => done(null, text));
-    });
-  expect(res.status).toBe(200);
-  expect((res.body as string).match(/event: tick/g)).toHaveLength(3);
+	const res = await request(app.getHttpServer())
+		.get('/stream')
+		.buffer(true)
+		.parse((response, done) => {
+			let text = '';
+			response.on('data', (chunk: Buffer) => (text += chunk));
+			response.on('end', () => done(null, text));
+		});
+	expect(res.status).toBe(200);
+	expect((res.body as string).match(/event: tick/g)).toHaveLength(3);
 });
 ```
 

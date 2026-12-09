@@ -7,5 +7,9 @@ export default defineConfig({
 		globals: true,
 		root: './',
 		include: ['**/*.e2e-spec.ts'],
+		// Starts a throwaway PostGIS container (Docker must be running) and applies migrations.
+		globalSetup: ['./test/global-setup.ts'],
+		setupFiles: ['./test/setup-env.ts'],
+		hookTimeout: 120_000,
 	},
 });

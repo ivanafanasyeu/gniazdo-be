@@ -3,6 +3,7 @@
 Architecture decision records (ADRs), in [MADR](https://adr.github.io/madr/) style.
 
 ## When to write one
+
 Only for decisions that **span several docs**, so no single living doc can own the reasoning. Anything else goes straight into the doc it belongs to, with its reasoning next to it (e.g. [data-model.md](../data-model.md), [architecture.md](../architecture.md)).
 
 Living docs describe what the system **is**; ADRs record **why** a cross-cutting choice was made and what was rejected. ADRs are not edited after acceptance — a changed decision gets a new ADR that supersedes the old one.
@@ -11,12 +12,11 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 
 ## Index
 
-| # | Decision | Status |
-| --- | --- | --- |
-| [0007](0007-api-structure.md) | One domain layer, separate APIs per consumer | accepted |
-| [0008](0008-verification.md) | Verification: email in MVP, identity and residence later, no documents kept | accepted |
-| [0009](0009-moderation-and-deletion.md) | Hybrid moderation and hard deletion | accepted |
-
+| #                                       | Decision                                                                    | Status   |
+| --------------------------------------- | --------------------------------------------------------------------------- | -------- |
+| [0007](0007-api-structure.md)           | One domain layer, separate APIs per consumer                                | accepted |
+| [0008](0008-verification.md)            | Verification: email in MVP, identity and residence later, no documents kept | accepted |
+| [0009](0009-moderation-and-deletion.md) | Hybrid moderation and hard deletion                                         | accepted |
 
 ## Template
 
@@ -28,16 +28,20 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 - **Affects:** links to the docs this changes
 
 ## Context and problem
+
 What forces the decision.
 
 ## Considered options
+
 - Option A — trade-off
 - Option B — trade-off
 
 ## Decision outcome
+
 Chosen option and why.
 
 ### Consequences
+
 - Good: …
 - Bad: …
 ```

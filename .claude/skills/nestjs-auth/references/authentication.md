@@ -16,10 +16,10 @@ Contents: how it fits together, the user type, password sign-in, sessions, beare
 ```typescript
 // Tell the package your user type once; @CurrentUser(), AuthenticationContext and the providers follow it.
 declare module '@nestjs/authentication' {
-  interface AuthenticationTypes {
-    user: User;
-    // refreshTokens: false;  // with `refreshToken: false`, so issue() is typed without one
-  }
+	interface AuthenticationTypes {
+		user: User;
+		// refreshTokens: false;  // with `refreshToken: false`, so issue() is typed without one
+	}
 }
 ```
 
@@ -28,24 +28,27 @@ declare module '@nestjs/authentication' {
 ```typescript
 @Injectable()
 export class CredentialsService {
-  constructor(private readonly users: UsersRepository, private readonly passwordHasher: PasswordHasher) {}
+	constructor(
+		private readonly users: UsersRepository,
+		private readonly passwordHasher: PasswordHasher,
+	) {}
 
-  async register(email: string, password: string) {
-    // Insert and map the unique violation to 409 (see nestjs-data); a lookup first races.
-    return this.users.create(email, await this.passwordHasher.hash(password));
-  }
+	async register(email: string, password: string) {
+		// Insert and map the unique violation to 409 (see nestjs-data); a lookup first races.
+		return this.users.create(email, await this.passwordHasher.hash(password));
+	}
 
-  /** The user, or null when the email or the password is wrong. */
-  async verify(email: string, password: string) {
-    const found = await this.users.findCredentials(email); // { user, passwordHash } | null
-    // No account: verify() checks a dummy hash, so the timing doesn't reveal which emails exist.
-    const valid = await this.passwordHasher.verify(password, found?.passwordHash);
-    if (!valid || !found) return null;
-    if (this.passwordHasher.needsRehash(found.passwordHash)) {
-      await this.users.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
-    }
-    return found.user;
-  }
+	/** The user, or null when the email or the password is wrong. */
+	async verify(email: string, password: string) {
+		const found = await this.users.findCredentials(email); // { user, passwordHash } | null
+		// No account: verify() checks a dummy hash, so the timing doesn't reveal which emails exist.
+		const valid = await this.passwordHasher.verify(password, found?.passwordHash);
+		if (!valid || !found) return null;
+		if (this.passwordHasher.needsRehash(found.passwordHash)) {
+			await this.users.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
+		}
+		return found.user;
+	}
 }
 ```
 
@@ -59,34 +62,40 @@ export class CredentialsService {
 ```typescript
 @Injectable()
 export class SessionAuth extends SessionCookieProvider<User> {
-  constructor(private readonly users: UsersRepository, registry: AuthenticationRegistry) {
-    super();
-    registry.registerProvider(this); // order 0
-  }
-  validate(session: SessionRecord) {
-    return this.users.findById(session.userId); // null ends the session
-  }
+	constructor(
+		private readonly users: UsersRepository,
+		registry: AuthenticationRegistry,
+	) {
+		super();
+		registry.registerProvider(this); // order 0
+	}
+	validate(session: SessionRecord) {
+		return this.users.findById(session.userId); // null ends the session
+	}
 }
 
 @Public()
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly credentials: CredentialsService, private readonly signInService: SignInService) {}
+	constructor(
+		private readonly credentials: CredentialsService,
+		private readonly signInService: SignInService,
+	) {}
 
-  @Post('sign-in')
-  @HttpCode(200)
-  async signIn(@Body({ schema: credentialsSchema }) body: Credentials) {
-    const user = await this.credentials.verify(body.email, body.password);
-    if (!user) throw new UnauthorizedException('Invalid email or password');
-    const { session } = await this.signInService.signIn(user.id, { method: 'password' }); // sets the cookie itself
-    return { mfaRequired: session.mfa === 'pending' };
-  }
+	@Post('sign-in')
+	@HttpCode(200)
+	async signIn(@Body({ schema: credentialsSchema }) body: Credentials) {
+		const user = await this.credentials.verify(body.email, body.password);
+		if (!user) throw new UnauthorizedException('Invalid email or password');
+		const { session } = await this.signInService.signIn(user.id, { method: 'password' }); // sets the cookie itself
+		return { mfaRequired: session.mfa === 'pending' };
+	}
 
-  @Post('sign-out')
-  @HttpCode(204)
-  async signOut() {
-    if (!(await this.signInService.signOut())) throw new UnauthorizedException(); // no session cookie
-  }
+	@Post('sign-out')
+	@HttpCode(204)
+	async signOut() {
+		if (!(await this.signInService.signOut())) throw new UnauthorizedException(); // no session cookie
+	}
 }
 ```
 
@@ -101,46 +110,51 @@ Checked on 0.1.6: with a 12-byte key the app stops at startup (`the key is not a
 
 ```typescript
 // app.module.ts
-AuthenticationModule.forRoot({
-  accessToken: { key: process.env.JWT_SECRET!, ttl: '15m' }, // issuer and audience are optional, checked when set
-  // refreshToken: false,  // bearer-only APIs that make clients sign in again: no refresh-token store needed
+(AuthenticationModule.forRoot({
+	accessToken: { key: process.env.JWT_SECRET!, ttl: '15m' }, // issuer and audience are optional, checked when set
+	// refreshToken: false,  // bearer-only APIs that make clients sign in again: no refresh-token store needed
 }),
-
-@Injectable()
-export class JwtAuth extends JwtBearerProvider<User> {
-  constructor(private readonly users: UsersRepository, registry: AuthenticationRegistry) {
-    super(); // verifies with the module's accessToken options
-    registry.registerProvider(this, { order: 1 });
-  }
-  validate({ sub }: JwtClaims) {
-    return sub ? this.users.findById(sub) : null; // sub is a string: convert it for numeric ids
-  }
-}
+	@Injectable()
+	export class JwtAuth extends JwtBearerProvider<User> {
+		constructor(
+			private readonly users: UsersRepository,
+			registry: AuthenticationRegistry,
+		) {
+			super(); // verifies with the module's accessToken options
+			registry.registerProvider(this, { order: 1 });
+		}
+		validate({ sub }: JwtClaims) {
+			return sub ? this.users.findById(sub) : null; // sub is a string: convert it for numeric ids
+		}
+	});
 
 @Public()
 @Controller('auth/token')
 export class TokensController {
-  constructor(private readonly credentials: CredentialsService, private readonly tokens: TokenService) {}
+	constructor(
+		private readonly credentials: CredentialsService,
+		private readonly tokens: TokenService,
+	) {}
 
-  @Post()
-  @HttpCode(200)
-  async issue(@Body({ schema: credentialsSchema }) body: Credentials) {
-    const user = await this.credentials.verify(body.email, body.password);
-    if (!user) throw new UnauthorizedException('Invalid email or password');
-    return this.tokens.issue(String(user.id), { method: 'password' }); // { accessToken, expiresIn, refreshToken }
-  }
+	@Post()
+	@HttpCode(200)
+	async issue(@Body({ schema: credentialsSchema }) body: Credentials) {
+		const user = await this.credentials.verify(body.email, body.password);
+		if (!user) throw new UnauthorizedException('Invalid email or password');
+		return this.tokens.issue(String(user.id), { method: 'password' }); // { accessToken, expiresIn, refreshToken }
+	}
 
-  @Post('refresh')
-  @HttpCode(200)
-  refresh(@Body('refreshToken') refreshToken: string) {
-    return this.tokens.refresh(refreshToken); // a new pair; an unknown, expired or reused token is a 401
-  }
+	@Post('refresh')
+	@HttpCode(200)
+	refresh(@Body('refreshToken') refreshToken: string) {
+		return this.tokens.refresh(refreshToken); // a new pair; an unknown, expired or reused token is a 401
+	}
 
-  @Post('revoke')
-  @HttpCode(204)
-  async revoke(@Body('refreshToken') refreshToken: string) {
-    await this.tokens.revoke(refreshToken); // same answer for unknown tokens (RFC 7009)
-  }
+	@Post('revoke')
+	@HttpCode(204)
+	async revoke(@Body('refreshToken') refreshToken: string) {
+		await this.tokens.revoke(refreshToken); // same answer for unknown tokens (RFC 7009)
+	}
 }
 ```
 
@@ -155,12 +169,12 @@ export class TokensController {
 ```typescript
 // app.module.ts
 @Module({
-  imports: [
-    AuthenticationModule.forRoot({}), // no accessToken: this app's tokens come from @nestjs/jwt
-    JwtModule.register({ secret: process.env.JWT_SECRET!, signOptions: { expiresIn: '15m' } }), // the secret as given: no padding, no hashing
-    // ...
-  ],
-  providers: [JwtAuth],
+	imports: [
+		AuthenticationModule.forRoot({}), // no accessToken: this app's tokens come from @nestjs/jwt
+		JwtModule.register({ secret: process.env.JWT_SECRET!, signOptions: { expiresIn: '15m' } }), // the secret as given: no padding, no hashing
+		// ...
+	],
+	providers: [JwtAuth],
 })
 export class AppModule {}
 ```
@@ -169,32 +183,40 @@ export class AppModule {}
 // jwt-auth.provider.ts
 import { Injectable, type ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { AuthenticationError, AuthenticationProvider, AuthenticationRegistry } from '@nestjs/authentication';
+import {
+	AuthenticationError,
+	AuthenticationProvider,
+	AuthenticationRegistry,
+} from '@nestjs/authentication';
 
 @Injectable()
 export class JwtAuth extends AuthenticationProvider<User> {
-  constructor(private readonly jwt: JwtService, private readonly users: UsersRepository, registry: AuthenticationRegistry) {
-    super();
-    registry.registerProvider(this);
-  }
+	constructor(
+		private readonly jwt: JwtService,
+		private readonly users: UsersRepository,
+		registry: AuthenticationRegistry,
+	) {
+		super();
+		registry.registerProvider(this);
+	}
 
-  async authenticate(context: ExecutionContext) {
-    const header = this.header(context, 'authorization');
-    if (!header?.startsWith('Bearer ')) return null; // no credentials: the guard answers 401
-    let sub: number;
-    try {
-      ({ sub } = await this.jwt.verifyAsync<{ sub: number }>(header.slice(7))); // HS256, checks exp
-    } catch {
-      throw new AuthenticationError('Invalid or expired token'); // 401
-    }
-    const user = await this.users.findById(sub); // current user and role, on every request
-    if (!user) throw new AuthenticationError('Invalid or expired token');
-    return { user };
-  }
+	async authenticate(context: ExecutionContext) {
+		const header = this.header(context, 'authorization');
+		if (!header?.startsWith('Bearer ')) return null; // no credentials: the guard answers 401
+		let sub: number;
+		try {
+			({ sub } = await this.jwt.verifyAsync<{ sub: number }>(header.slice(7))); // HS256, checks exp
+		} catch {
+			throw new AuthenticationError('Invalid or expired token'); // 401
+		}
+		const user = await this.users.findById(sub); // current user and role, on every request
+		if (!user) throw new AuthenticationError('Invalid or expired token');
+		return { user };
+	}
 
-  challenge() {
-    return 'Bearer'; // WWW-Authenticate on a 401
-  }
+	challenge() {
+		return 'Bearer'; // WWW-Authenticate on a 401
+	}
 }
 ```
 
@@ -205,38 +227,45 @@ Sign in with `PasswordHasher.verify()` as above, then `return { accessToken: awa
 ```typescript
 @Injectable()
 export class ApiKeyAuth extends ApiKeyProvider<User> {
-  constructor(private readonly keys: ApiKeysRepository, private readonly users: UsersRepository, registry: AuthenticationRegistry) {
-    super({ prefix: 'acme' }); // keys look like acme_<id>_<secret>; the prefix lets secret scanners find leaks
-    registry.registerProvider(this, { order: 2 });
-  }
+	constructor(
+		private readonly keys: ApiKeysRepository,
+		private readonly users: UsersRepository,
+		registry: AuthenticationRegistry,
+	) {
+		super({ prefix: 'acme' }); // keys look like acme_<id>_<secret>; the prefix lets secret scanners find leaks
+		registry.registerProvider(this, { order: 2 });
+	}
 
-  // Called with the id part of a key; the provider compares the SHA-256 in constant time and checks expiresAt.
-  async findKey(id: string) {
-    const key = await this.keys.findById(id);
-    const user = key && (await this.users.findById(key.userId));
-    return user ? { hash: key.hash, user, expiresAt: key.expiresAt } : null; // null: unknown, revoked, or owner gone
-  }
+	// Called with the id part of a key; the provider compares the SHA-256 in constant time and checks expiresAt.
+	async findKey(id: string) {
+		const key = await this.keys.findById(id);
+		const user = key && (await this.users.findById(key.userId));
+		return user ? { hash: key.hash, user, expiresAt: key.expiresAt } : null; // null: unknown, revoked, or owner gone
+	}
 }
 
 // Managed with a session only: a leaked key can't create more keys or revoke its owner's.
 @Authenticate({ providers: [SessionAuth] })
 @Controller('api-keys')
 export class ApiKeysController {
-  constructor(private readonly apiKeyAuth: ApiKeyAuth, private readonly keys: ApiKeysRepository) {}
+	constructor(
+		private readonly apiKeyAuth: ApiKeyAuth,
+		private readonly keys: ApiKeysRepository,
+	) {}
 
-  @Post()
-  async create(@CurrentUser('id') userId: string) {
-    const { key, id, hash } = this.apiKeyAuth.generate();
-    const expiresAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
-    await this.keys.insert({ id, userId, hash, expiresAt }); // store the hash, never the key
-    return { id, key, expiresAt }; // the only response that ever contains the key
-  }
+	@Post()
+	async create(@CurrentUser('id') userId: string) {
+		const { key, id, hash } = this.apiKeyAuth.generate();
+		const expiresAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+		await this.keys.insert({ id, userId, hash, expiresAt }); // store the hash, never the key
+		return { id, key, expiresAt }; // the only response that ever contains the key
+	}
 
-  @Delete(':id')
-  @HttpCode(204)
-  async revoke(@CurrentUser('id') userId: string, @Param('id') id: string) {
-    if (!(await this.keys.delete({ id, userId }))) throw new NotFoundException(); // another user's key: 404
-  }
+	@Delete(':id')
+	@HttpCode(204)
+	async revoke(@CurrentUser('id') userId: string, @Param('id') id: string) {
+		if (!(await this.keys.delete({ id, userId }))) throw new NotFoundException(); // another user's key: 404
+	}
 }
 ```
 
@@ -255,12 +284,12 @@ export class ApiKeysController {
 
 `@Authenticate({...})` on a class or method:
 
-| Option | Effect |
-| --- | --- |
-| `optional: true` | Anonymous callers get through with `null`; bad credentials are still a 401. |
+| Option                     | Effect                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `optional: true`           | Anonymous callers get through with `null`; bad credentials are still a 401.                 |
 | `providers: [SessionAuth]` | Only these providers may authenticate the route; other credentials count as none (checked). |
-| `mfa: true` | Requires a verified second factor (API keys never qualify). |
-| `verifiedEmail: true` | Requires `emailVerified`; 403 `email_unverified` otherwise. |
+| `mfa: true`                | Requires a verified second factor (API keys never qualify).                                 |
+| `verifiedEmail: true`      | Requires `emailVerified`; 403 `email_unverified` otherwise.                                 |
 
 ## Production
 

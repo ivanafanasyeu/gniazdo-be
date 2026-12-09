@@ -21,19 +21,23 @@ import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const users = sqliteTable('users', {
-  id: integer().primaryKey({ autoIncrement: true }),
-  email: text().notNull().unique(), // the database enforces it: see 409s below
+	id: integer().primaryKey({ autoIncrement: true }),
+	email: text().notNull().unique(), // the database enforces it: see 409s below
 });
 
 export const notes = sqliteTable(
-  'notes',
-  {
-    id: integer().primaryKey({ autoIncrement: true }),
-    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    title: text().notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(sql`(unixepoch() * 1000)`),
-  },
-  (t) => [index('notes_user_id_idx').on(t.userId, t.id)], // serves "this user's notes, by id"
+	'notes',
+	{
+		id: integer().primaryKey({ autoIncrement: true }),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		title: text().notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' })
+			.notNull()
+			.default(sql`(unixepoch() * 1000)`),
+	},
+	(t) => [index('notes_user_id_idx').on(t.userId, t.id)], // serves "this user's notes, by id"
 );
 
 export type Note = typeof notes.$inferSelect;
@@ -46,8 +50,8 @@ import { defineRelations } from 'drizzle-orm';
 import * as schema from './schema.js';
 
 export const relations = defineRelations(schema, (r) => ({
-  users: { notes: r.many.notes() },
-  notes: { user: r.one.users({ from: r.notes.userId, to: r.users.id }) },
+	users: { notes: r.many.notes() },
+	notes: { user: r.one.users({ from: r.notes.userId, to: r.users.id }) },
 }));
 
 // src/db/database.ts: the injected type depends on the relations, so name it once
@@ -85,10 +89,10 @@ Nest creates nothing that injects the database until the factory resolves, so th
 import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({
-  dialect: 'turso', // libSQL; 'sqlite' for better-sqlite3, 'postgresql' for Postgres
-  schema: './src/db/schema.ts',
-  out: './drizzle',
-  dbCredentials: { url: `file:${process.env.DATABASE_FILE ?? 'data/app.db'}` },
+	dialect: 'turso', // libSQL; 'sqlite' for better-sqlite3, 'postgresql' for Postgres
+	schema: './src/db/schema.ts',
+	out: './drizzle',
+	dbCredentials: { url: `file:${process.env.DATABASE_FILE ?? 'data/app.db'}` },
 });
 ```
 
@@ -105,51 +109,56 @@ import { notes, users } from '../db/schema.js';
 
 @Injectable()
 export class NotesRepository {
-  constructor(@InjectDrizzle() private readonly db: Database) {}
+	constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async createUser(email: string) {
-    try {
-      const [user] = await this.db.insert(users).values({ email }).returning();
-      return user;
-    } catch (error) {
-      if (isUniqueViolation(error)) throw new ConflictException('Email already registered');
-      throw error;
-    }
-  }
+	async createUser(email: string) {
+		try {
+			const [user] = await this.db.insert(users).values({ email }).returning();
+			return user;
+		} catch (error) {
+			if (isUniqueViolation(error)) throw new ConflictException('Email already registered');
+			throw error;
+		}
+	}
 
-  /** limit + 1 rows: the extra one says there's a next page; its cursor is the last id returned. */
-  async page(userId: number, limit: number, after?: number) {
-    const rows = await this.db
-      .select()
-      .from(notes)
-      .where(and(eq(notes.userId, userId), after ? gt(notes.id, after) : undefined))
-      .orderBy(asc(notes.id))
-      .limit(limit + 1);
-    const items = rows.slice(0, limit);
-    return { items, nextCursor: rows.length > limit ? items[items.length - 1].id : null };
-  }
+	/** limit + 1 rows: the extra one says there's a next page; its cursor is the last id returned. */
+	async page(userId: number, limit: number, after?: number) {
+		const rows = await this.db
+			.select()
+			.from(notes)
+			.where(and(eq(notes.userId, userId), after ? gt(notes.id, after) : undefined))
+			.orderBy(asc(notes.id))
+			.limit(limit + 1);
+		const items = rows.slice(0, limit);
+		return { items, nextCursor: rows.length > limit ? items[items.length - 1].id : null };
+	}
 
-  async update(userId: number, id: number, changes: { title?: string }) {
-    const [note] = await this.db
-      .update(notes)
-      .set(changes)
-      .where(and(eq(notes.id, id), eq(notes.userId, userId))) // someone else's note is simply not found
-      .returning();
-    if (!note) throw new NotFoundException('Note not found');
-    return note;
-  }
+	async update(userId: number, id: number, changes: { title?: string }) {
+		const [note] = await this.db
+			.update(notes)
+			.set(changes)
+			.where(and(eq(notes.id, id), eq(notes.userId, userId))) // someone else's note is simply not found
+			.returning();
+		if (!note) throw new NotFoundException('Note not found');
+		return note;
+	}
 
-  userWithNotes(id: number) {
-    return this.db.query.users.findFirst({ where: { id }, with: { notes: true } }); // one query, nested result
-  }
+	userWithNotes(id: number) {
+		return this.db.query.users.findFirst({ where: { id }, with: { notes: true } }); // one query, nested result
+	}
 }
 
 /** Drizzle wraps the driver's error: walk the causes. */
 export function isUniqueViolation(error: unknown): boolean {
-  for (let e = error as { code?: string; rawCode?: number; cause?: unknown } | undefined; e; e = e.cause as typeof e) {
-    if (e.code === 'SQLITE_CONSTRAINT_UNIQUE' || e.rawCode === 2067 || e.code === '23505') return true;
-  }
-  return false;
+	for (
+		let e = error as { code?: string; rawCode?: number; cause?: unknown } | undefined;
+		e;
+		e = e.cause as typeof e
+	) {
+		if (e.code === 'SQLITE_CONSTRAINT_UNIQUE' || e.rawCode === 2067 || e.code === '23505')
+			return true;
+	}
+	return false;
 }
 ```
 
@@ -160,8 +169,8 @@ export function isUniqueViolation(error: unknown): boolean {
 
 ```typescript
 await this.db.transaction(async (tx) => {
-  await tx.update(notes).set({ userId: toUser }).where(eq(notes.userId, fromUser));
-  await tx.delete(users).where(eq(users.id, fromUser));
+	await tx.update(notes).set({ userId: toUser }).where(eq(notes.userId, fromUser));
+	await tx.delete(users).where(eq(users.id, fromUser));
 }); // a throw (or tx.rollback()) rolls back; otherwise it commits and resolves with the callback's value
 ```
 

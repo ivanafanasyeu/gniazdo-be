@@ -26,13 +26,13 @@ export type CreateNote = z.infer<typeof createNoteSchema>;
 
 // Any subset; a field that's present must be valid, and null is rejected.
 export const updateNoteSchema = z
-  .object({ title: z.string().trim().min(1).max(200), archived: z.boolean() })
-  .partial();
+	.object({ title: z.string().trim().min(1).max(200), archived: z.boolean() })
+	.partial();
 export type UpdateNote = z.infer<typeof updateNoteSchema>;
 
 export const listQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  cursor: z.string().optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(20),
+	cursor: z.string().optional(),
 });
 ```
 
@@ -45,22 +45,25 @@ const id = z.coerce.number().int().positive();
 
 @Controller('notes')
 export class NotesController {
-  constructor(private readonly notes: NotesService) {}
+	constructor(private readonly notes: NotesService) {}
 
-  @Post()
-  create(@Body({ schema: createNoteSchema }) body: CreateNote) {
-    return this.notes.create(body);
-  }
+	@Post()
+	create(@Body({ schema: createNoteSchema }) body: CreateNote) {
+		return this.notes.create(body);
+	}
 
-  @Get()
-  list(@Query({ schema: listQuerySchema }) query: z.infer<typeof listQuerySchema>) {
-    return this.notes.list(query);
-  }
+	@Get()
+	list(@Query({ schema: listQuerySchema }) query: z.infer<typeof listQuerySchema>) {
+		return this.notes.list(query);
+	}
 
-  @Patch(':id')
-  update(@Param('id', { schema: id }) noteId: number, @Body({ schema: updateNoteSchema }) body: UpdateNote) {
-    return this.notes.update(noteId, body);
-  }
+	@Patch(':id')
+	update(
+		@Param('id', { schema: id }) noteId: number,
+		@Body({ schema: updateNoteSchema }) body: UpdateNote,
+	) {
+		return this.notes.update(noteId, body);
+	}
 }
 ```
 
@@ -85,22 +88,22 @@ import { PartialType } from '@nestjs/mapped-types';
 import { IsBoolean, IsString, Length, ValidateIf } from 'class-validator';
 
 export class CreateNoteDto {
-  @IsString()
-  @Length(1, 200)
-  title: string;
+	@IsString()
+	@Length(1, 200)
+	title: string;
 }
 
 export class UpdateNoteDto {
-  // Not @IsOptional(): that skips every rule for null as well as undefined,
-  // so {"title": null} would reach the database.
-  @ValidateIf((_, value) => value !== undefined)
-  @IsString()
-  @Length(1, 200)
-  title?: string;
+	// Not @IsOptional(): that skips every rule for null as well as undefined,
+	// so {"title": null} would reach the database.
+	@ValidateIf((_, value) => value !== undefined)
+	@IsString()
+	@Length(1, 200)
+	title?: string;
 
-  @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
-  archived?: boolean;
+	@ValidateIf((_, value) => value !== undefined)
+	@IsBoolean()
+	archived?: boolean;
 }
 
 // Or derive it: PartialType() applies @IsOptional() to every field (null gets through)

@@ -5,10 +5,12 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 @CONTEXT.md
 
 ## Commands
+
 - `pnpm typecheck` · `pnpm lint` · `pnpm fmt` · `pnpm test` · `pnpm test:e2e` · `pnpm build`
 - A task is done only when typecheck, lint and tests pass. Hooks run format + lint after each edit and typecheck + tests when you stop.
 
 ## Where things are
+
 - `docs/product.md` — what the product is and what gets rated
 - `docs/architecture.md` — components, connections, search and review flows
 - `docs/data-model.md` — schema with reasoning
@@ -19,6 +21,7 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 - Frontend is a separate repo (`../gniazdo-fe`). Don't edit it from here.
 
 ## Project choices that override defaults (including the nestjs-* skills)
+
 - ORM: **MikroORM**. The nestjs-data skill covers Drizzle and TypeORM; don't use those. Follow the MikroORM docs.
 - Observability: **no `@nestjs/observe`** (removed on purpose). Skip the Observe section of nestjs-production and don't suggest linking it.
 - Format/lint: **oxfmt + oxlint** (tabs, single quotes). No Prettier or ESLint.
@@ -27,6 +30,7 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 - API types: the OpenAPI spec from `@nestjs/swagger` is the contract the frontend generates its client from. Don't hand-write shared types.
 
 ## Working rules
+
 - Plan first for anything that touches more than one module or adds a dependency (say why it's needed).
 - Docs are the source of truth. If code and a doc disagree, stop and ask. If a change alters what a doc describes, update the doc in the same change.
 - When an open question is settled: write a new ADR in `docs/decisions/` and remove the question from `open-questions.md`. Never edit an accepted ADR; never reuse a number.
