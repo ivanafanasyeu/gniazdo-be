@@ -47,6 +47,7 @@ Day to day: database in Docker, app on the host.
 
 ```bash
 pnpm db:up            # PostGIS on localhost:5432 (data kept in a Docker volume)
+pnpm mail:up          # Mailpit: every email the app sends, at http://localhost:8025
 pnpm db:migrate       # apply pending migrations
 pnpm start:dev        # watch mode on PORT (default 3000)
 pnpm db:down          # stop containers (add -v to the compose command to wipe data)
@@ -55,6 +56,16 @@ pnpm db:down          # stop containers (add -v to the compose command to wipe d
 Production build, as it will be deployed: `pnpm docker:up` builds the image and runs `db` → `migrate` (one-shot, applies migrations) → `app`.
 
 Probes: `GET /health` (process up, no DB) and `GET /ready` (database reachable).
+
+## API contract (OpenAPI)
+
+The frontend generates its client from [`openapi.json`](openapi.json), built from the controllers and their Zod schemas.
+
+```bash
+pnpm openapi:export   # rewrite openapi.json; run after changing routes or schemas (an e2e test fails if it's stale)
+```
+
+While the app runs outside production: Swagger UI at http://localhost:3000/api/docs, JSON at `/api/docs-json`.
 
 ## Database and migrations
 

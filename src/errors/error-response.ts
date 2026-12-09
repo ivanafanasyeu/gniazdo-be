@@ -1,24 +1,34 @@
-/** One invalid field of a request (`path` is dot-separated, e.g. `address.city`). */
-export class ErrorDetailDto {
-	path: string;
-	message: string;
-}
+import { z } from 'zod';
+
+export const errorDetailSchema = z
+	.object({
+		/** Dot-separated, e.g. `address.city`. */
+		path: z.string(),
+		message: z.string(),
+	})
+	.meta({ id: 'ErrorDetail' });
+export type ErrorDetail = z.infer<typeof errorDetailSchema>;
 
 /**
- * The body of every error response. Part of the API contract: the frontend branches on `code`,
- * never on `message`, which is for humans and may change.
+ * Part of the API contract: the frontend branches on `code`, never on `message`, which is for
+ * humans and may change.
  */
-export class ErrorResponseDto {
-	statusCode: number;
-	error: string;
-	message: string;
-	/** Stable machine-readable code, e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`. */
-	code?: string;
-	/** Per-field problems, for validation errors. */
-	details?: ErrorDetailDto[];
-	/** Same as the `X-Request-Id` response header; quote it when reporting a problem. */
-	requestId?: string;
-}
+export const errorResponseSchema = z
+	.object({
+		statusCode: z.int().min(400).max(599),
+		error: z.string(),
+		message: z.string(),
+		code: z
+			.string()
+			.optional()
+			.meta({ description: 'Stable machine-readable code, e.g. `VALIDATION_FAILED`.' }),
+		details: z.array(errorDetailSchema).optional(),
+		requestId: z.string().optional().meta({
+			description: 'Same as the `X-Request-Id` header; quote it when reporting a problem.',
+		}),
+	})
+	.meta({ id: 'ErrorResponse' });
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 
 /**
  * What to pass to a Nest exception to set `code` / `details`:
@@ -27,5 +37,5 @@ export class ErrorResponseDto {
 export interface ErrorPayload {
 	message: string;
 	code?: string;
-	details?: ErrorDetailDto[];
+	details?: ErrorDetail[];
 }

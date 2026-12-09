@@ -1,9 +1,11 @@
-import { Public } from '@nestjs/authentication';
 import { Controller, Get } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
 
+import { Public } from '../auth/public.decorator.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
+@ApiExcludeController()
 @Public()
 @Controller()
 export class HealthController {

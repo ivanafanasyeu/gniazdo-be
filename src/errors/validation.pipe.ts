@@ -4,7 +4,7 @@ import {
 	type StandardSchemaValidationPipeOptions,
 } from '@nestjs/common';
 
-import type { ErrorDetailDto, ErrorPayload } from './error-response.js';
+import type { ErrorDetail, ErrorPayload } from './error-response.js';
 
 type Issues = Parameters<NonNullable<StandardSchemaValidationPipeOptions['exceptionFactory']>>[0];
 type Issue = Issues[number];
@@ -16,7 +16,7 @@ function pathOf(issue: Issue): string {
 }
 
 export function validationException(issues: Issues) {
-	const details: ErrorDetailDto[] = issues.map((issue) => ({
+	const details: ErrorDetail[] = issues.map((issue) => ({
 		path: pathOf(issue),
 		message: issue.message,
 	}));

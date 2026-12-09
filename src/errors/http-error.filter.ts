@@ -11,14 +11,14 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-import type { ErrorDetailDto, ErrorResponseDto } from './error-response.js';
+import type { ErrorDetail, ErrorResponse } from './error-response.js';
 
 interface HttpExceptionBody {
 	message?: string | string[];
 	code?: string;
 	/** `@nestjs/authentication`'s guard names its code `errorCode`. */
 	errorCode?: string;
-	details?: ErrorDetailDto[];
+	details?: ErrorDetail[];
 }
 
 /** Unknown errors become a bare 500: the cause is logged, never sent to the client. */
@@ -38,7 +38,7 @@ export class HttpErrorFilter implements ExceptionFilter {
 		res.status(body.statusCode).json(body);
 	}
 
-	private toBody(exception: unknown): ErrorResponseDto {
+	private toBody(exception: unknown): ErrorResponse {
 		// Thrown by AuthenticationContext.requireUser() and friends outside the guard.
 		if (exception instanceof AuthenticationError) {
 			const body = this.base(exception.status, exception.message);
@@ -63,7 +63,7 @@ export class HttpErrorFilter implements ExceptionFilter {
 		return body;
 	}
 
-	private base(statusCode: number, message: string): ErrorResponseDto {
+	private base(statusCode: number, message: string): ErrorResponse {
 		return { statusCode, error: STATUS_CODES[statusCode] ?? 'Error', message };
 	}
 }

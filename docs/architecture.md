@@ -26,6 +26,9 @@ MVP builds only the domain services and `/api`.
 
 - **gniazdo-fe ↔ gniazdo-be:** `/api`, sessions in http-only cookies. Domain setup (subdomain vs Astro proxy) is Q15.
 - **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
+  - Built from the controllers: request and response shapes are the same Zod schemas that validate requests (`@Body({ schema })`, `@ApiOkResponse({ standardSchema })`), named with `.meta({ id })`. No hand-written DTO classes.
+  - Committed as `openapi.json` (`pnpm openapi:export`); an e2e test fails when it is stale, so every contract change shows in the diff. Served at `/api/docs` (UI) and `/api/docs-json` outside production only: `/api` is internal ([decisions/0007](decisions/0007-api-structure.md)).
+  - Routes need the session cookie unless marked with `src/auth/public.decorator.ts`'s `@Public()`, which also marks them anonymous in the spec.
 - **Post-MVP:** `/public/v1` with API keys (Q12) and an MCP server (Q5).
 
 ## Authentication
@@ -46,7 +49,7 @@ sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {
 
 ## Errors and logs
 
-- **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponseDto`).
+- **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponse`).
 - **Request id** on every response (`X-Request-Id`, also `requestId` in error bodies). An incoming `X-Request-Id` is reused only if it is a UUID.
 - **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
 - **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).

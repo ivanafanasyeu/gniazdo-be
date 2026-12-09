@@ -1,0 +1,682 @@
+{
+	"openapi": "3.0.0",
+	"paths": {
+		"/api/me": {
+			"get": {
+				"operationId": "getMe",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "The signed-in user",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Get the signed-in user",
+				"tags": [
+					"users"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			},
+			"delete": {
+				"operationId": "deleteAccount",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PasswordConfirmationRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Deleted; every session is signed out"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "INVALID_PASSWORD",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Delete the account and everything linked to it, immediately",
+				"tags": [
+					"users"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/auth/sign-up": {
+			"post": {
+				"operationId": "signUp",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SignUpRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Sets the session cookie",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Sign-up from another site",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "EMAIL_TAKEN",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Create an account, sign in and email a verification link",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/sign-in": {
+			"post": {
+				"operationId": "signIn",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SignInRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Sets the session cookie",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "INVALID_CREDENTIALS (same for an unknown email and a wrong password)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Sign-in from another site",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Sign in with email and password",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/sign-out": {
+			"post": {
+				"operationId": "signOut",
+				"parameters": [],
+				"responses": {
+					"204": {
+						"description": "Clears the session cookie"
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Sign this browser out",
+				"tags": [
+					"auth"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/auth/verify-email": {
+			"post": {
+				"operationId": "verifyEmail",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/VerifyEmailRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Verified"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED or INVALID_TOKEN (unknown, used or expired)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Confirm the email address with the token from the link",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/verify-email/resend": {
+			"post": {
+				"operationId": "resendVerification",
+				"parameters": [],
+				"responses": {
+					"204": {
+						"description": "A new link was sent"
+					},
+					"400": {
+						"description": "EMAIL_ALREADY_VERIFIED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Email a new verification link",
+				"tags": [
+					"auth"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/auth/sessions": {
+			"get": {
+				"operationId": "listSessions",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Newest activity first",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/Session"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "List the user's active sessions",
+				"tags": [
+					"sessions"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/auth/sessions/sign-out-everywhere": {
+			"post": {
+				"operationId": "signOutEverywhere",
+				"parameters": [],
+				"responses": {
+					"204": {
+						"description": "Every session ended, this one included"
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Sign out every browser",
+				"tags": [
+					"sessions"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/auth/sessions/{id}": {
+			"delete": {
+				"operationId": "revokeSession",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[\\w-]{16,128}$"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Session ended"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SESSION_NOT_FOUND",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "End one session",
+				"tags": [
+					"sessions"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		}
+	},
+	"info": {
+		"title": "gniazdo API",
+		"description": "Internal BFF for gniazdo-fe (decisions/0007). Errors share the `ErrorResponse` body.",
+		"version": "0.0.1",
+		"contact": {}
+	},
+	"tags": [],
+	"servers": [
+		{
+			"url": "/"
+		}
+	],
+	"components": {
+		"securitySchemes": {
+			"session": {
+				"type": "apiKey",
+				"in": "cookie",
+				"name": "__Host-sid"
+			}
+		},
+		"schemas": {
+			"User": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"email": {
+						"type": "string",
+						"format": "email",
+						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+					},
+					"language": {
+						"type": "string"
+					},
+					"emailVerified": {
+						"type": "boolean",
+						"description": "Posting reviews needs a verified email."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					}
+				},
+				"required": [
+					"id",
+					"email",
+					"language",
+					"emailVerified",
+					"createdAt"
+				],
+				"additionalProperties": false
+			},
+			"ErrorResponse": {
+				"type": "object",
+				"properties": {
+					"statusCode": {
+						"type": "integer",
+						"minimum": 400,
+						"maximum": 599
+					},
+					"error": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"code": {
+						"description": "Stable machine-readable code, e.g. `VALIDATION_FAILED`.",
+						"type": "string"
+					},
+					"details": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ErrorDetail"
+						}
+					},
+					"requestId": {
+						"description": "Same as the `X-Request-Id` header; quote it when reporting a problem.",
+						"type": "string"
+					}
+				},
+				"required": [
+					"statusCode",
+					"error",
+					"message"
+				],
+				"additionalProperties": false
+			},
+			"ErrorDetail": {
+				"type": "object",
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"path",
+					"message"
+				],
+				"additionalProperties": false
+			},
+			"SignUpRequest": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"format": "email",
+						"type": "string"
+					},
+					"password": {
+						"type": "string",
+						"minLength": 8,
+						"maxLength": 128
+					},
+					"language": {
+						"type": "string",
+						"pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+					}
+				},
+				"required": [
+					"email",
+					"password"
+				]
+			},
+			"SignInRequest": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"format": "email",
+						"type": "string"
+					},
+					"password": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				},
+				"required": [
+					"email",
+					"password"
+				]
+			},
+			"VerifyEmailRequest": {
+				"type": "object",
+				"properties": {
+					"token": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					}
+				},
+				"required": [
+					"token"
+				]
+			},
+			"Session": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"lastActiveAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"current": {
+						"type": "boolean",
+						"description": "The session of the browser making this request"
+					},
+					"userAgent": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"createdAt",
+					"lastActiveAt",
+					"expiresAt",
+					"current"
+				],
+				"additionalProperties": false
+			},
+			"PasswordConfirmationRequest": {
+				"type": "object",
+				"properties": {
+					"password": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				},
+				"required": [
+					"password"
+				]
+			}
+		}
+	}
+}

@@ -27,7 +27,7 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 - Format/lint: **oxfmt + oxlint** (tabs, single quotes). No Prettier or ESLint.
 - Tests: **Vitest**, not Jest.
 - Auth: not decided yet. Propose an approach in plan mode before installing any auth package.
-- API types: the OpenAPI spec from `@nestjs/swagger` is the contract the frontend generates its client from. Don't hand-write shared types.
+- API types: the OpenAPI spec from `@nestjs/swagger` is the contract the frontend generates its client from. Don't hand-write shared types. Request and response shapes are Zod schemas (`.meta({ id })` names them); document every success and error status; use `src/auth/public.decorator.ts`'s `@Public()`, never the package's. After changing routes or schemas run `pnpm openapi:export` (`openapi.json` is committed; an e2e test fails when it's stale).
 
 ## Working rules
 

@@ -1,4 +1,3 @@
-import { Public } from '@nestjs/authentication';
 import {
 	Body,
 	ConflictException,
@@ -11,6 +10,7 @@ import {
 import request from 'supertest';
 import { z } from 'zod';
 
+import { Public } from '../src/auth/public.decorator.js';
 import { createTestApp } from './create-app.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
