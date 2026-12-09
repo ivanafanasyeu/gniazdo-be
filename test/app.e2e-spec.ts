@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Logger } from 'nestjs-pino';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module.js';
@@ -9,7 +10,8 @@ describe('App (e2e)', () => {
 
 	beforeAll(async () => {
 		const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
-		app = moduleFixture.createNestApplication();
+		app = moduleFixture.createNestApplication({ bufferLogs: true });
+		app.useLogger(app.get(Logger));
 		await app.init();
 	});
 

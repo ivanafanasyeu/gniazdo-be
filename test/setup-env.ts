@@ -5,6 +5,8 @@ const db = inject('db');
 
 Object.assign(process.env, {
 	NODE_ENV: 'test',
+	// Quiet by default; `LOG_LEVEL=debug pnpm test:e2e` to see request logs.
+	LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent',
 	DB_HOST: db.DB_HOST,
 	DB_PORT: String(db.DB_PORT),
 	DB_USER: db.DB_USER,

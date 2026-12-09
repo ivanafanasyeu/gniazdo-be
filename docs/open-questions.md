@@ -14,6 +14,7 @@ Numbers are stable (other docs refer to them); gaps are questions already decide
 | 17  | Identity verification provider                                | post-MVP identity verification |
 | 18  | FE client generator: openapi-typescript, orval or Hey API     | first FE API call              |
 | 19  | Who links organizations to buildings and reviews              | building the review form       |
+| 20  | Log storage and retention                                     | first deploy                   |
 
 ## 5. MCP
 
@@ -60,3 +61,7 @@ openapi-typescript, orval or Hey API, generating from the BE OpenAPI spec ([arch
 ## 19. Linking organizations
 
 Reviewer picks or enters the developer / managing company in the review form; admin confirms? Context: [data-model.md](data-model.md#organizations).
+
+## 20. Log storage and retention
+
+Where production logs go (stdout collected by the host, a log service) and how long they are kept. Logs hold no personal data by design ([compliance.md](compliance.md#logs)), but a short retention (e.g. 14–30 days) still limits risk. If a hosted service is used, it needs a DPA and EU storage.

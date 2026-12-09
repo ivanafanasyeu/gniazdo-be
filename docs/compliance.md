@@ -44,6 +44,11 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - User deletes the account → everything linked to it is deleted.
 - Residence documents → deleted after the decision, auto-deleted after ~7 days at most.
 
+## Logs
+
+- Application logs hold no personal data: no request bodies, headers (cookies, tokens), query strings or IP addresses. Emails, passwords and tokens are redacted if code logs them by mistake. Details: [architecture.md](architecture.md#errors-and-logs).
+- Where logs are stored and for how long: Q20.
+
 ## Go-live checklist
 
 - [ ] Report button on every review
@@ -54,3 +59,4 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] `/documents`: privacy policy (incl. deletion behaviour)
 - [ ] `/documents`: review verification policy
 - [ ] Contact point
+- [ ] Log storage and retention decided (Q20)

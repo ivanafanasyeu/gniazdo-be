@@ -28,6 +28,13 @@ MVP builds only the domain services and `/api`.
 - **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
 - **Post-MVP:** `/public/v1` with API keys (Q12) and an MCP server (Q5).
 
+## Errors and logs
+
+- **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponseDto`).
+- **Request id** on every response (`X-Request-Id`, also `requestId` in error bodies). An incoming `X-Request-Id` is reused only if it is a UUID.
+- **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration and request id; no headers, bodies or IP addresses. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
+- **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).
+
 ## Geocoding
 
 OSM-based provider — Photon, Geoapify or OpenCage (final pick: Q6) — wrapped in a `GeocodingProvider` interface so switching touches only the adapter.
