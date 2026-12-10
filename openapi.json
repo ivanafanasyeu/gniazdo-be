@@ -463,6 +463,62 @@
 					}
 				]
 			}
+		},
+		"/api/buildings/{id}": {
+			"get": {
+				"operationId": "getBuilding",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The building",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Building"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "BUILDING_NOT_FOUND",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Get a building",
+				"tags": [
+					"buildings"
+				]
+			}
 		}
 	},
 	"info": {
@@ -676,6 +732,94 @@
 				"required": [
 					"password"
 				]
+			},
+			"Building": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"address": {
+						"type": "string",
+						"description": "Full address for display"
+					},
+					"countryCode": {
+						"type": "string",
+						"minLength": 2,
+						"maxLength": 2,
+						"description": "ISO 3166-1 alpha-2"
+					},
+					"city": {
+						"nullable": true,
+						"type": "string"
+					},
+					"street": {
+						"nullable": true,
+						"type": "string"
+					},
+					"houseNumber": {
+						"nullable": true,
+						"description": "Not always a number: `5A`, `5/7`",
+						"type": "string"
+					},
+					"postalCode": {
+						"nullable": true,
+						"type": "string"
+					},
+					"location": {
+						"type": "object",
+						"properties": {
+							"lat": {
+								"type": "number",
+								"minimum": -90,
+								"maximum": 90
+							},
+							"lng": {
+								"type": "number",
+								"minimum": -180,
+								"maximum": 180
+							}
+						},
+						"required": [
+							"lat",
+							"lng"
+						],
+						"additionalProperties": false
+					},
+					"developer": {
+						"nullable": true,
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"format": "uuid",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+							},
+							"name": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"id",
+							"name"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"id",
+					"address",
+					"countryCode",
+					"city",
+					"street",
+					"houseNumber",
+					"postalCode",
+					"location",
+					"developer"
+				],
+				"additionalProperties": false
 			}
 		}
 	}

@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BuildingsModule } from './buildings/buildings.module.js';
 import { envSchema } from './config/env.js';
 import { DatabaseModule } from './db/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module.js';
 		HealthModule,
 		UsersModule,
 		AuthModule,
+		BuildingsModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],

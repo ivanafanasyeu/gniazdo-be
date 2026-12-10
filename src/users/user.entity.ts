@@ -1,5 +1,7 @@
 import { defineEntity, type InferEntity, p } from '@mikro-orm/core';
 
+import { timestamps } from '../db/timestamps.js';
+
 export const UserSchema = defineEntity({
 	name: 'User',
 	tableName: 'users',
@@ -11,17 +13,7 @@ export const UserSchema = defineEntity({
 		language: p.string().length(5).default('en'),
 		// NULL = not verified; required to post (decisions/0008).
 		emailVerifiedAt: p.datetime().columnType('timestamptz').nullable(),
-		createdAt: p
-			.datetime()
-			.columnType('timestamptz')
-			.defaultRaw('now()')
-			.onCreate(() => new Date()),
-		updatedAt: p
-			.datetime()
-			.columnType('timestamptz')
-			.defaultRaw('now()')
-			.onCreate(() => new Date())
-			.onUpdate(() => new Date()),
+		...timestamps(),
 	},
 });
 
