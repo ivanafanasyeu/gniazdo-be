@@ -9,6 +9,8 @@ Object.assign(process.env, {
 	LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent',
 	MAIL_TRANSPORT: 'memory',
 	WEB_APP_URL: 'http://localhost:4321',
+	// createTestApp() injects a fake geocoder; if one slips through, it must not reach a real server.
+	PHOTON_URL: 'http://photon.invalid',
 	DB_HOST: db.DB_HOST,
 	DB_PORT: String(db.DB_PORT),
 	DB_USER: db.DB_USER,

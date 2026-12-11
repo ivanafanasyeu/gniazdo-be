@@ -21,7 +21,8 @@ The DSA applies from the first day reviews are **public**. A closed demo is fine
 Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
 - Reviews publish immediately.
-- Automatically held (`reviews.status = 'held'`): text with phone / email / name-like patterns, reviews from brand-new accounts, bursts of reviews on one building.
+- Automatically held (`reviews.status = 'held'`): text with an email address or phone number ([decisions/0013](decisions/0013-review-holding.md)). Only the author sees a held review, with the reason. Bursts of reviews on one building: Q22.
+- Verification is not a review status: an unverified review is published like any other, and badges come later ([decisions/0008](decisions/0008-verification.md)).
 - Anyone can report a review; the author is told why when it is hidden or removed.
 
 ## Laws
@@ -66,4 +67,5 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Contact point
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
-- [ ] Rate limiting on sign-in, sign-up and verification resend
+- [ ] Rate limiting on sign-in, sign-up, verification resend and posting reviews
+- [ ] Our own Photon server running ([decisions/0012](decisions/0012-geocoder.md)), OpenStreetMap attribution shown

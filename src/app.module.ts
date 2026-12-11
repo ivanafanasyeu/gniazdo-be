@@ -10,6 +10,7 @@ import { DatabaseModule } from './db/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module.js';
 		UsersModule,
 		AuthModule,
 		BuildingsModule,
+		ReviewsModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],

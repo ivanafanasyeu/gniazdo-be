@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-export const envSchema = z.object({
+/** Shared community server: development only, throttled in PhotonGeocoder (decisions/0012). */
+const PUBLIC_PHOTON_URL = 'https://photon.komoot.io';
+
+export function isPublicPhoton(url: string): boolean {
+	return new URL(url).hostname.replace(/\.$/, '') === new URL(PUBLIC_PHOTON_URL).hostname;
+}
+
+const variables = z.object({
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 	HOST: z.string().default('0.0.0.0'),
 	PORT: z.coerce.number().int().positive().default(3000),
@@ -19,6 +26,20 @@ export const envSchema = z.object({
 	MAIL_TRANSPORT: z.enum(['mailpit', 'memory']).default('mailpit'),
 	MAILPIT_URL: z.url().default('http://localhost:8025'),
 	MAIL_FROM: z.string().min(3).default('gniazdo <no-reply@gniazdo.local>'),
+
+	PHOTON_URL: z.url({ protocol: /^https?$/ }).optional(),
+});
+
+export const envSchema = variables.transform((env, ctx) => {
+	const PHOTON_URL = env.PHOTON_URL ?? PUBLIC_PHOTON_URL;
+	if (env.NODE_ENV === 'production' && isPublicPhoton(PHOTON_URL)) {
+		ctx.addIssue({
+			code: 'custom',
+			path: ['PHOTON_URL'],
+			message: `Set it to our own Photon server: ${PUBLIC_PHOTON_URL} is for development only`,
+		});
+	}
+	return { ...env, PHOTON_URL };
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -7,7 +7,6 @@ Numbers are stable (other docs refer to them); gaps are questions already decide
 | #   | Question                                                      | Decide before                  |
 | --- | ------------------------------------------------------------- | ------------------------------ |
 | 5   | MCP: what it exposes, to whom, how it authenticates           | building `/public/v1`          |
-| 6   | Geocoder provider: Photon vs Geoapify vs OpenCage             | implementing `/search`         |
 | 12  | API keys: ownership, scopes, limits, storage                  | building `/public/v1`          |
 | 14  | Building score aggregation: plain average or recency-weighted | building pages                 |
 | 15  | API domain: `api.` subdomain vs Astro proxy `/api`            | implementing CORS / deployment |
@@ -16,28 +15,11 @@ Numbers are stable (other docs refer to them); gaps are questions already decide
 | 19  | Who links organizations to buildings and reviews              | building the review form       |
 | 20  | Log storage and retention                                     | first deploy                   |
 | 21  | Email provider (transactional mail)                           | first deploy                   |
+| 22  | Many reviews of one building in a short time                  | after the MVP                  |
 
 ## 5. MCP
 
 Notes so far: read-only tools over the public services (e.g. `search_building`, `get_building_summary`), authenticated with the same API keys as `/public/v1`. Context: [decisions/0007](decisions/0007-api-structure.md).
-
-## 6. Geocoder provider
-
-Approach decided: OSM-based, behind `GeocodingProvider` ([architecture.md](architecture.md#geocoding)).
-
-| Option   | Type                                      | Notes                              |
-| -------- | ----------------------------------------- | ---------------------------------- |
-| Photon   | Public instance (fair use) or self-hosted | Autocomplete built in, lightweight |
-| Geoapify | Hosted, OSM-based                         | 3k req/day free                    |
-| OpenCage | Hosted                                    | Privacy-friendly, free tier        |
-
-Investigation checklist:
-
-- Returns OSM identifiers (`osm_type` + `osm_id`) on every result — needed for `buildings.external_id` ([data-model.md](data-model.md#buildings)).
-- Quality of house-number results for PL and a few EU countries.
-- Free-tier limits vs expected autocomplete volume (with debounce + DB-first search).
-- For self-hosted Photon: RAM/disk for an EU extract.
-- ODbL attribution requirements in the UI.
 
 ## 12. API keys
 
@@ -70,3 +52,7 @@ Where production logs go (stdout collected by the host, a log service) and how l
 ## 21. Email provider
 
 Sends verification (later password reset) emails through the `Mailer` interface ([architecture.md](architecture.md#authentication)). Until the first deploy everything goes to Mailpit locally. Leaning Resend; also consider Postmark, Amazon SES (EU region), Brevo. Checklist: DPA and EU data processing, deliverability for Polish mailboxes, SPF/DKIM/DMARC setup on our domain, free tier vs expected volume.
+
+## 22. Bursts of reviews
+
+Whether to hold or flag reviews when one building suddenly gets many (a campaign by a company, or against one), and at what number. Needs real traffic to pick a threshold. Context: [decisions/0013](decisions/0013-review-holding.md).

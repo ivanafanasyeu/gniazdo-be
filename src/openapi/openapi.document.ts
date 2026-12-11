@@ -24,9 +24,7 @@ function requireSessionByDefault(document: OpenAPIObject): void {
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
 	const config = new DocumentBuilder()
 		.setTitle('gniazdo API')
-		.setDescription(
-			'Internal BFF for gniazdo-fe (decisions/0007). Errors share the `ErrorResponse` body.',
-		)
+		.setDescription('Internal BFF for gniazdo-fe. Errors share the `ErrorResponse` body.')
 		.setVersion(version)
 		// Same origin as the frontend (Astro proxy, Q15).
 		.addServer('/')

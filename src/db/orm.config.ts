@@ -5,6 +5,7 @@ import { EmailTokenSchema, SessionSchema } from '../auth/storage/auth-storage.en
 import { BuildingSchema } from '../buildings/building.entity.js';
 import type { Env } from '../config/env.js';
 import { OrganizationSchema } from '../organizations/organization.entity.js';
+import { ReviewRevisionSchema, ReviewSchema } from '../reviews/review.entity.js';
 import { UserSchema } from '../users/user.entity.js';
 
 type DbEnv = Pick<Env, 'NODE_ENV' | 'DB_HOST' | 'DB_PORT' | 'DB_USER' | 'DB_PASSWORD' | 'DB_NAME'>;
@@ -18,7 +19,15 @@ export function createOrmConfig(env: DbEnv) {
 		password: env.DB_PASSWORD,
 		dbName: env.DB_NAME,
 		// Every entity: the CLI and migrate.ts need them, and the app doesn't auto-load (database.module.ts).
-		entities: [UserSchema, SessionSchema, EmailTokenSchema, OrganizationSchema, BuildingSchema],
+		entities: [
+			UserSchema,
+			SessionSchema,
+			EmailTokenSchema,
+			OrganizationSchema,
+			BuildingSchema,
+			ReviewSchema,
+			ReviewRevisionSchema,
+		],
 		extensions: [Migrator],
 		migrations: {
 			// `path` is used by plain node (dist), `pathTs` under a TS loader (CLI via tsx, vitest).

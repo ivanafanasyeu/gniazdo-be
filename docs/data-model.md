@@ -141,6 +141,7 @@ Why it looks like this:
   - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
 - **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later (Q14). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
 - **`status`** supports hybrid moderation ([compliance.md](compliance.md#moderation)).
+- **Limits:** floor 0–100, description up to 3,000 characters (~500 words), at least one rating. The side is optional: many people don't know it, and a guess is worse than nothing. A building needs no reviews: it stays when its last one is deleted.
 
 ```sql
 CREATE TYPE building_side AS ENUM ('n','s','e','w');
@@ -160,9 +161,9 @@ CREATE TABLE "reviews" (
   CHECK (extract(day FROM lived_from) = 1),
   CHECK (lived_to IS NULL OR (extract(day FROM lived_to) = 1 AND lived_to >= lived_from)),
 
-  floor INTEGER NOT NULL,
-  position building_side[] NOT NULL,
-  description TEXT,
+  floor INTEGER NOT NULL CHECK (floor BETWEEN 0 AND 100),
+  position building_side[] NOT NULL CHECK (cardinality(position) <= 4),  -- empty = not given
+  description TEXT CHECK (char_length(description) <= 3000),
 
   noise_outside SMALLINT CHECK (noise_outside BETWEEN 1 AND 5),
   noise_inside SMALLINT CHECK (noise_inside BETWEEN 1 AND 5),
@@ -179,8 +180,12 @@ CREATE TABLE "reviews" (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
 
-  UNIQUE (user_id, building_id)
+  UNIQUE (user_id, building_id),
+  CHECK (num_nonnulls(noise_outside, noise_inside, /* …every rating */ transport) > 0)
 );
+
+-- A building's reviews, newest first, page by page
+CREATE INDEX idx_reviews_building_created ON reviews(building_id, created_at, id);
 ```
 
 ## review_revisions
@@ -204,7 +209,7 @@ Why: an audit trail for moderation and defamation disputes, and against editing 
 
 Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
-- Deleting a review deletes its revisions, reports and verifications (cascade).
+- Deleting a review deletes its revisions, reports and verifications (cascade). The building stays, also without reviews: it holds only a public address, and links to it keep working.
 - Deleting a user deletes their reviews (and everything above), verifications, sessions and email tokens.
 
 ## api_keys

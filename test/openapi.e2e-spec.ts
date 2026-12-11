@@ -54,8 +54,20 @@ describe('OpenAPI (e2e)', () => {
 		expect(security['POST /api/auth/sign-in']).toEqual([{}]);
 		expect(security['POST /api/auth/sign-up']).toEqual([{}]);
 		expect(security['POST /api/auth/verify-email']).toEqual([{}]);
+		expect(security['GET /api/reviews/{id}']).toEqual([{ session: [] }, {}]);
+		expect(security['POST /api/reviews']).toEqual([{ session: [] }]);
 		expect(security['GET /api/me']).toEqual([{ session: [] }]);
 		expect(security['DELETE /api/auth/sessions/{id}']).toEqual([{ session: [] }]);
+	});
+
+	it('paging parameters are optional', () => {
+		const parameters = document.paths['/api/buildings/{id}/reviews'].get!.parameters as any[];
+		expect(parameters.map((p) => [p.name, p.required, p.schema.type])).toEqual(
+			expect.arrayContaining([
+				['cursor', false, 'string'],
+				['limit', false, 'integer'],
+			]),
+		);
 	});
 
 	it('leaves out probes and the hello route', () => {

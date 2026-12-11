@@ -519,11 +519,247 @@
 					"buildings"
 				]
 			}
+		},
+		"/api/reviews": {
+			"post": {
+				"operationId": "createReview",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateReviewRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "`published`, or `held` when the description contains an email or phone number",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Review"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED, BUILDING_NOT_RECOGNISED or COUNTRY_NOT_SUPPORTED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "email_unverified",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "BUILDING_NOT_FOUND",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "REVIEW_EXISTS: one review per user and building",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "The address lookup is unavailable; try again later",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Post a review; the first one for an address adds the building",
+				"tags": [
+					"reviews"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			}
+		},
+		"/api/reviews/{id}": {
+			"get": {
+				"operationId": "getReview",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The review",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Review"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "REVIEW_NOT_FOUND, also when it is held or removed and not yours",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{}
+				],
+				"summary": "Get a review",
+				"tags": [
+					"reviews"
+				]
+			}
+		},
+		"/api/buildings/{id}/reviews": {
+			"get": {
+				"operationId": "listBuildingReviews",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					},
+					{
+						"name": "cursor",
+						"required": false,
+						"in": "query",
+						"description": "`nextCursor` of the previous page",
+						"schema": {
+							"description": "`nextCursor` of the previous page",
+							"type": "string"
+						}
+					},
+					{
+						"name": "limit",
+						"required": false,
+						"in": "query",
+						"schema": {
+							"default": 20,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 50
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Newest first",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReviewPage"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "BUILDING_NOT_FOUND",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{}
+				],
+				"summary": "List a building's published reviews",
+				"tags": [
+					"reviews"
+				]
+			}
 		}
 	},
 	"info": {
 		"title": "gniazdo API",
-		"description": "Internal BFF for gniazdo-fe (decisions/0007). Errors share the `ErrorResponse` body.",
+		"description": "Internal BFF for gniazdo-fe. Errors share the `ErrorResponse` body.",
 		"version": "0.0.1",
 		"contact": {}
 	},
@@ -818,6 +1054,406 @@
 					"postalCode",
 					"location",
 					"developer"
+				],
+				"additionalProperties": false
+			},
+			"CreateReviewRequest": {
+				"type": "object",
+				"properties": {
+					"building": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"id": {
+										"type": "string",
+										"format": "uuid",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+									}
+								},
+								"required": [
+									"id"
+								],
+								"description": "A building that is already in gniazdo"
+							},
+							{
+								"type": "object",
+								"properties": {
+									"source": {
+										"type": "string",
+										"enum": [
+											"osm"
+										]
+									},
+									"externalId": {
+										"type": "string",
+										"pattern": "^[NWR]\\d{1,15}$",
+										"description": "OSM type and id",
+										"example": "W33068248"
+									},
+									"location": {
+										"type": "object",
+										"properties": {
+											"lat": {
+												"type": "number",
+												"minimum": -90,
+												"maximum": 90
+											},
+											"lng": {
+												"type": "number",
+												"minimum": -180,
+												"maximum": 180
+											}
+										},
+										"required": [
+											"lat",
+											"lng"
+										]
+									}
+								},
+								"required": [
+									"source",
+									"externalId",
+									"location"
+								],
+								"description": "An address suggestion. The server looks the address up itself."
+							}
+						]
+					},
+					"residentType": {
+						"type": "string",
+						"enum": [
+							"tenant",
+							"owner"
+						]
+					},
+					"livedFrom": {
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"livedTo": {
+						"description": "Empty: still lives there",
+						"nullable": true,
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"floor": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"position": {
+						"description": "Sides of the building the flat faces, if known",
+						"maxItems": 4,
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"n",
+								"s",
+								"e",
+								"w"
+							]
+						}
+					},
+					"description": {
+						"description": "A review with an email or phone number in it is held",
+						"nullable": true,
+						"type": "string",
+						"maxLength": 3000
+					},
+					"ratings": {
+						"type": "object",
+						"properties": {
+							"noiseOutside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"noiseInside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"comfort": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"payments": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"utilitiesServices": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"managingCompany": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"parking": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"neighbours": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"facilities": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"temperature": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"transport": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							}
+						},
+						"description": "At least one"
+					}
+				},
+				"required": [
+					"building",
+					"residentType",
+					"livedFrom",
+					"floor",
+					"ratings"
+				]
+			},
+			"Review": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"buildingId": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"residentType": {
+						"type": "string",
+						"enum": [
+							"tenant",
+							"owner"
+						]
+					},
+					"livedFrom": {
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"livedTo": {
+						"nullable": true,
+						"description": "null: still lives there",
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"floor": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"position": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"n",
+								"s",
+								"e",
+								"w"
+							]
+						},
+						"description": "Empty: not given"
+					},
+					"description": {
+						"nullable": true,
+						"type": "string"
+					},
+					"ratings": {
+						"type": "object",
+						"properties": {
+							"noiseOutside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"noiseInside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"comfort": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"payments": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"utilitiesServices": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"managingCompany": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"parking": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"neighbours": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"facilities": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"temperature": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"transport": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							}
+						},
+						"required": [
+							"noiseOutside",
+							"noiseInside",
+							"comfort",
+							"payments",
+							"utilitiesServices",
+							"managingCompany",
+							"parking",
+							"neighbours",
+							"facilities",
+							"temperature",
+							"transport"
+						],
+						"additionalProperties": false
+					},
+					"isMine": {
+						"type": "boolean",
+						"description": "Written by the signed-in user"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"published",
+							"held",
+							"removed"
+						],
+						"description": "Anyone but the author only ever sees `published`"
+					},
+					"holdReasons": {
+						"description": "Why it is `held`: what to take out of the description",
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"email",
+								"phone"
+							]
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					}
+				},
+				"required": [
+					"id",
+					"buildingId",
+					"residentType",
+					"livedFrom",
+					"livedTo",
+					"floor",
+					"position",
+					"description",
+					"ratings",
+					"isMine",
+					"status",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ReviewPage": {
+				"type": "object",
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Review"
+						}
+					},
+					"nextCursor": {
+						"nullable": true,
+						"description": "null: last page",
+						"type": "string"
+					}
+				},
+				"required": [
+					"items",
+					"nextCursor"
 				],
 				"additionalProperties": false
 			}

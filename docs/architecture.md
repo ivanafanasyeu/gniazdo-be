@@ -56,7 +56,15 @@ sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {
 
 ## Geocoding
 
-OSM-based provider — Photon, Geoapify or OpenCage (final pick: Q6) — wrapped in a `GeocodingProvider` interface so switching touches only the adapter.
+[Photon](https://github.com/komoot/photon) (OSM-based), behind a `GeocodingProvider` interface so switching touches only the adapter ([decisions/0012](decisions/0012-geocoder.md)). Code: `src/geocoding/`. Server: `PHOTON_URL`.
+
+| Environment     | Server                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Production      | Our own Photon. The app refuses to start without `PHOTON_URL` or with the public server       |
+| Development     | Public `photon.komoot.io`. **Development only**: shared, for occasional use, bans heavy users |
+| Automated tests | Never a real one: a fake geocoder, and saved responses for the adapter                        |
+
+Limits on the public server, per running app: 1 request per second, 500 per day. On any server: answers are cached for 24 hours, and after a 429 or 403 nothing is sent for 10 minutes. Over a limit, or when Photon is down, the API answers 503. Only building coordinates are sent, nothing about the user.
 
 Why not the others:
 
@@ -73,7 +81,7 @@ Search:
 ```
 [Frontend input + debounce 300ms]
         ↓
-[GET /search?q=&country=]
+[GET /api/search?q=&country=]
         ↓
   1. Query buildings (tsvector full-text)  ← fast, free
   2. If < 3 results → call geocoder
@@ -102,9 +110,21 @@ not found → "no reviews yet" + option to add a review
 INSERT building + review (one transaction)
 ```
 
+The client sends only which suggestion was picked (OSM id and coordinates). If the building is new, the server fetches its address from the geocoder itself, so a client can't store a made-up one. It needs a house number and a supported country (Poland for now).
+
 A building row is created only when the first review is submitted, never on search alone. Identity rules: `buildings` in [data-model.md](data-model.md).
 
 The lookup-or-create runs on the primary inside the review transaction, so concurrent first reviews don't create duplicates: `INSERT … ON CONFLICT (source, external_id)` for exact matches, `pg_advisory_xact_lock` (country + normalised street + house number) around the ~15 m fallback.
+
+## Reviews
+
+Code: `src/reviews/`. Endpoints (under `/api`):
+
+- `POST reviews` — verified email needed. Published at once, or held when the text has an email or phone number ([decisions/0013](decisions/0013-review-holding.md)).
+- `GET reviews/:id` — anyone; a held or removed review only for its author (404 for others).
+- `GET buildings/:id/reviews?cursor=&limit=` — published ones, newest first.
+
+Responses never carry the author's id or email, only `isMine`.
 
 ## Residence verification (post-MVP)
 

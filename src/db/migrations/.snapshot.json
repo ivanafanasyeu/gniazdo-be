@@ -597,6 +597,678 @@
 			"comment": null
 		},
 		{
+			"name": "review_revisions",
+			"schema": "public",
+			"columns": {
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz(6)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": 6,
+					"precision": null,
+					"scale": null,
+					"default": "now()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "datetime"
+				},
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": true,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": "gen_random_uuid()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"review_id": {
+					"name": "review_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"snapshot": {
+					"name": "snapshot",
+					"type": "jsonb",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "json"
+				}
+			},
+			"indexes": [
+				{
+					"columnNames": ["review_id", "created_at"],
+					"composite": true,
+					"constraint": false,
+					"keyName": "idx_review_revisions_review",
+					"primary": false,
+					"unique": false
+				},
+				{
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"keyName": "review_revisions_pkey",
+					"primary": true,
+					"unique": true
+				}
+			],
+			"checks": [],
+			"triggers": [],
+			"foreignKeys": {
+				"review_revisions_review_id_foreign": {
+					"columnNames": ["review_id"],
+					"constraintName": "review_revisions_review_id_foreign",
+					"localTableName": "public.review_revisions",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.reviews",
+					"deleteRule": "cascade"
+				}
+			},
+			"comment": null
+		},
+		{
+			"name": "reviews",
+			"schema": "public",
+			"columns": {
+				"building_id": {
+					"name": "building_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"comfort": {
+					"name": "comfort",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz(6)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": 6,
+					"precision": null,
+					"scale": null,
+					"default": "now()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "datetime"
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "text"
+				},
+				"facilities": {
+					"name": "facilities",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"floor": {
+					"name": "floor",
+					"type": "int",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "integer"
+				},
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": true,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": "gen_random_uuid()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"lived_from": {
+					"name": "lived_from",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "date"
+				},
+				"lived_to": {
+					"name": "lived_to",
+					"type": "date",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "date"
+				},
+				"managing_company": {
+					"name": "managing_company",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"managing_company_id": {
+					"name": "managing_company_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"neighbours": {
+					"name": "neighbours",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"noise_inside": {
+					"name": "noise_inside",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"noise_outside": {
+					"name": "noise_outside",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"parking": {
+					"name": "parking",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"payments": {
+					"name": "payments",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"position": {
+					"name": "position",
+					"type": "building_side[]",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": ["n", "s", "e", "w"],
+					"mappedType": "array",
+					"nativeEnumName": "building_side"
+				},
+				"resident_type": {
+					"name": "resident_type",
+					"type": "resident_type",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": ["tenant", "owner"],
+					"mappedType": "enum",
+					"nativeEnumName": "resident_type"
+				},
+				"status": {
+					"name": "status",
+					"type": "review_status",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": "'published'",
+					"comment": null,
+					"collation": null,
+					"enumItems": ["published", "held", "removed"],
+					"mappedType": "enum",
+					"nativeEnumName": "review_status"
+				},
+				"temperature": {
+					"name": "temperature",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"transport": {
+					"name": "transport",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamptz(6)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": 6,
+					"precision": null,
+					"scale": null,
+					"default": "now()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "datetime"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": true,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"utilities_services": {
+					"name": "utilities_services",
+					"type": "smallint",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "smallint"
+				}
+			},
+			"indexes": [
+				{
+					"columnNames": ["building_id", "created_at", "id"],
+					"composite": true,
+					"constraint": false,
+					"keyName": "idx_reviews_building_created",
+					"primary": false,
+					"unique": false
+				},
+				{
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"keyName": "reviews_pkey",
+					"primary": true,
+					"unique": true
+				},
+				{
+					"columnNames": ["user_id", "building_id"],
+					"composite": true,
+					"constraint": true,
+					"keyName": "reviews_user_id_building_id_unique",
+					"primary": false,
+					"unique": true
+				}
+			],
+			"checks": [
+				{
+					"name": "reviews_any_rating_check",
+					"expression": "num_nonnulls(noise_outside, noise_inside, comfort, payments, utilities_services, managing_company, parking, neighbours, facilities, temperature, transport) > 0",
+					"definition": "check (num_nonnulls(noise_outside, noise_inside, comfort, payments, utilities_services, managing_company, parking, neighbours, facilities, temperature, transport) > 0)"
+				},
+				{
+					"name": "reviews_comfort_check",
+					"expression": "comfort between 1 and 5",
+					"definition": "check (comfort between 1 and 5)",
+					"columnName": "comfort"
+				},
+				{
+					"name": "reviews_description_check",
+					"expression": "char_length(description) <= 3000",
+					"definition": "check (char_length(description) <= 3000)"
+				},
+				{
+					"name": "reviews_facilities_check",
+					"expression": "facilities between 1 and 5",
+					"definition": "check (facilities between 1 and 5)",
+					"columnName": "facilities"
+				},
+				{
+					"name": "reviews_floor_check",
+					"expression": "floor between 0 and 100",
+					"definition": "check (floor between 0 and 100)"
+				},
+				{
+					"name": "reviews_lived_from_check",
+					"expression": "extract(day from lived_from) = 1",
+					"definition": "check (extract(day from lived_from) = 1)"
+				},
+				{
+					"name": "reviews_lived_to_check",
+					"expression": "lived_to is null or (extract(day from lived_to) = 1 and lived_to >= lived_from)",
+					"definition": "check (lived_to is null or (extract(day from lived_to) = 1 and lived_to >= lived_from))"
+				},
+				{
+					"name": "reviews_managing_company_check",
+					"expression": "managing_company between 1 and 5",
+					"definition": "check (managing_company between 1 and 5)",
+					"columnName": "managing_company"
+				},
+				{
+					"name": "reviews_neighbours_check",
+					"expression": "neighbours between 1 and 5",
+					"definition": "check (neighbours between 1 and 5)",
+					"columnName": "neighbours"
+				},
+				{
+					"name": "reviews_noise_inside_check",
+					"expression": "noise_inside between 1 and 5",
+					"definition": "check (noise_inside between 1 and 5)",
+					"columnName": "noise_inside"
+				},
+				{
+					"name": "reviews_noise_outside_check",
+					"expression": "noise_outside between 1 and 5",
+					"definition": "check (noise_outside between 1 and 5)",
+					"columnName": "noise_outside"
+				},
+				{
+					"name": "reviews_parking_check",
+					"expression": "parking between 1 and 5",
+					"definition": "check (parking between 1 and 5)",
+					"columnName": "parking"
+				},
+				{
+					"name": "reviews_payments_check",
+					"expression": "payments between 1 and 5",
+					"definition": "check (payments between 1 and 5)",
+					"columnName": "payments"
+				},
+				{
+					"name": "reviews_position_check",
+					"expression": "cardinality(position) <= 4",
+					"definition": "check (cardinality(position) <= 4)"
+				},
+				{
+					"name": "reviews_temperature_check",
+					"expression": "temperature between 1 and 5",
+					"definition": "check (temperature between 1 and 5)",
+					"columnName": "temperature"
+				},
+				{
+					"name": "reviews_transport_check",
+					"expression": "transport between 1 and 5",
+					"definition": "check (transport between 1 and 5)",
+					"columnName": "transport"
+				},
+				{
+					"name": "reviews_utilities_services_check",
+					"expression": "utilities_services between 1 and 5",
+					"definition": "check (utilities_services between 1 and 5)",
+					"columnName": "utilities_services"
+				}
+			],
+			"triggers": [],
+			"foreignKeys": {
+				"reviews_building_id_foreign": {
+					"columnNames": ["building_id"],
+					"constraintName": "reviews_building_id_foreign",
+					"localTableName": "public.reviews",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.buildings"
+				},
+				"reviews_managing_company_id_foreign": {
+					"columnNames": ["managing_company_id"],
+					"constraintName": "reviews_managing_company_id_foreign",
+					"localTableName": "public.reviews",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.organizations"
+				},
+				"reviews_user_id_foreign": {
+					"columnNames": ["user_id"],
+					"constraintName": "reviews_user_id_foreign",
+					"localTableName": "public.reviews",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"deleteRule": "cascade"
+				}
+			},
+			"comment": null
+		},
+		{
 			"name": "sessions",
 			"schema": "public",
 			"columns": {
@@ -909,5 +1581,21 @@
 		}
 	],
 	"views": [],
-	"nativeEnums": {}
+	"nativeEnums": {
+		"building_side": {
+			"name": "building_side",
+			"schema": "public",
+			"items": ["n", "s", "e", "w"]
+		},
+		"resident_type": {
+			"name": "resident_type",
+			"schema": "public",
+			"items": ["tenant", "owner"]
+		},
+		"review_status": {
+			"name": "review_status",
+			"schema": "public",
+			"items": ["published", "held", "removed"]
+		}
+	}
 }
