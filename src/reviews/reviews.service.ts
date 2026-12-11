@@ -1,14 +1,20 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
+import { LockMode, UniqueConstraintViolationException, wrap } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { BuildingsService } from '../buildings/buildings.service.js';
 import type { ErrorPayload } from '../errors/error-response.js';
 import { findPersonalData } from './personal-data.js';
-import { RATING_KEYS, type RatingKey, type ReviewEntity, ReviewSchema } from './review.entity.js';
-import type { CreateReview } from './review.schemas.js';
+import {
+	RATING_KEYS,
+	type RatingKey,
+	type ReviewEntity,
+	ReviewRevisionSchema,
+	ReviewSchema,
+} from './review.entity.js';
+import type { CreateReview, UpdateReview } from './review.schemas.js';
 
-function toColumns(input: Omit<CreateReview, 'building'>) {
+function toColumns(input: UpdateReview) {
 	const description = input.description || null;
 	return {
 		residentType: input.residentType,
@@ -58,12 +64,61 @@ export class ReviewsService {
 		}
 	}
 
+	/**
+	 * Saves the previous version only if it was public: a held one may hold the phone number the
+	 * author has just removed (decisions/0013).
+	 */
+	async update(userId: string, id: string, input: UpdateReview): Promise<ReviewEntity> {
+		return this.em.transactional(async (em) => {
+			const review = await em.findOne(
+				ReviewSchema,
+				{ id, user: userId },
+				{ lockMode: LockMode.PESSIMISTIC_WRITE },
+			);
+			if (!review) throw this.notFound();
+			if (review.status === 'removed') {
+				const payload: ErrorPayload = {
+					message: 'A removed review can’t be edited',
+					code: 'REVIEW_REMOVED',
+				};
+				throw new ConflictException(payload);
+			}
+
+			const columns = toColumns(input);
+			const changed = (Object.keys(columns) as (keyof typeof columns)[]).some(
+				(key) => JSON.stringify(review[key]) !== JSON.stringify(columns[key]),
+			);
+			if (!changed) return review;
+
+			if (review.status === 'published') {
+				em.create(ReviewRevisionSchema, { review, snapshot: wrap(review).toObject() });
+			}
+			em.assign(review, columns);
+			await em.flush();
+			return review;
+		});
+	}
+
+	/** Its history goes with it (cascade); the building stays. */
+	async delete(userId: string, id: string): Promise<void> {
+		if ((await this.em.nativeDelete(ReviewSchema, { id, user: userId })) === 0) {
+			throw this.notFound();
+		}
+	}
+
+	async listMine(userId: string): Promise<ReviewEntity[]> {
+		return this.em.find(
+			ReviewSchema,
+			{ user: userId },
+			{ orderBy: { createdAt: 'desc', id: 'desc' } },
+		);
+	}
+
 	/** 404, not 403, when it isn't public: doesn't reveal that it exists. */
 	async getVisible(id: string, viewerId?: string): Promise<ReviewEntity> {
 		const review = await this.em.findOne(ReviewSchema, { id });
 		if (!review || (review.status !== 'published' && review.user.id !== viewerId)) {
-			const payload: ErrorPayload = { message: 'Review not found', code: 'REVIEW_NOT_FOUND' };
-			throw new NotFoundException(payload);
+			throw this.notFound();
 		}
 		return review;
 	}
@@ -81,5 +136,10 @@ export class ReviewsService {
 			includeCount: false,
 		});
 		return { items: result.items, nextCursor: result.hasNextPage ? result.endCursor : null };
+	}
+
+	private notFound(): NotFoundException {
+		const payload: ErrorPayload = { message: 'Review not found', code: 'REVIEW_NOT_FOUND' };
+		return new NotFoundException(payload);
 	}
 }

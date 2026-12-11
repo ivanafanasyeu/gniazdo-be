@@ -6,6 +6,7 @@ import request from 'supertest';
 
 import { BuildingSchema } from '../src/buildings/building.entity.js';
 import { GeocodingProvider } from '../src/geocoding/geocoding-provider.js';
+import { ReviewRevisionSchema, ReviewSchema } from '../src/reviews/review.entity.js';
 import { reviewPageSchema, reviewResponseSchema } from '../src/reviews/review.schemas.js';
 import { UserSchema } from '../src/users/user.entity.js';
 import { createTestApp } from './create-app.js';
@@ -356,6 +357,173 @@ describe('Reviews (e2e)', () => {
 		).expect(201);
 		expect(blank.body.description).toBeNull();
 		expect(blank.body.position).toEqual([]);
+	});
+
+	describe('editing', () => {
+		const { building: _, ...edit } = form({});
+		const put = (user: TestUser, id: string, body: object) =>
+			http().put(`/api/reviews/${id}`).set('Cookie', user.cookie).send(body);
+		const revisions = (reviewId: string) =>
+			em.fork().find(ReviewRevisionSchema, { review: reviewId }, { orderBy: { createdAt: 'asc' } });
+
+		it('replaces the whole review and keeps the public version it replaced', async () => {
+			const user = await newUser();
+			const { body: created } = await post(user, form(refTo(newAddress()))).expect(201);
+
+			const res = await put(user, created.id, {
+				...edit,
+				livedTo: null,
+				position: undefined,
+				description: undefined,
+				ratings: { comfort: 5 },
+			}).expect(200);
+
+			expect(reviewResponseSchema.parse(res.body)).toEqual(res.body);
+			expect(res.body).toMatchObject({
+				id: created.id,
+				buildingId: created.buildingId,
+				livedTo: null,
+				position: [],
+				description: null,
+				status: 'published',
+				ratings: { comfort: 5, noiseOutside: null, managingCompany: null },
+			});
+			expect(res.body.createdAt).toBe(created.createdAt);
+			expect(res.body.updatedAt > created.updatedAt).toBe(true);
+
+			const history = await revisions(created.id);
+			expect(history).toHaveLength(1);
+			expect(history[0].snapshot).toMatchObject({
+				description: created.description,
+				livedTo: '2023-08-01',
+				noiseOutside: 4,
+			});
+		});
+
+		it('saving without changes writes no history', async () => {
+			const user = await newUser();
+			const { body: created } = await post(user, form(refTo(newAddress()))).expect(201);
+			const res = await put(user, created.id, edit).expect(200);
+			expect(res.body.updatedAt).toBe(created.updatedAt);
+			expect(await revisions(created.id)).toHaveLength(0);
+		});
+
+		it('holds and publishes again; a held version never goes into history', async () => {
+			const user = await newUser();
+			const { body: created } = await post(user, form(refTo(newAddress()))).expect(201);
+			const url = `/api/reviews/${created.id}`;
+
+			const held = await put(user, created.id, {
+				...edit,
+				description: 'Pisz: jan@example.pl',
+			}).expect(200);
+			expect(held.body).toMatchObject({ status: 'held', holdReasons: ['email'] });
+			await http().get(url).expect(404);
+
+			const fixed = await put(user, created.id, { ...edit, description: 'Pisz przez formularz' });
+			expect(fixed.body.status).toBe('published');
+			expect(fixed.body).not.toHaveProperty('holdReasons');
+			await http().get(url).expect(200);
+
+			const history = await revisions(created.id);
+			expect(history.map((r) => r.snapshot.description)).toEqual([created.description]);
+			expect(JSON.stringify(history)).not.toContain('jan@example.pl');
+		});
+
+		it("only the author can edit; others get 404, and a removed review can't be edited", async () => {
+			const author = await newUser();
+			const { body: created } = await post(author, form(refTo(newAddress()))).expect(201);
+
+			await http().put(`/api/reviews/${created.id}`).send(edit).expect(401);
+			const other = await put(await newUser(), created.id, edit).expect(404);
+			expect(other.body.code).toBe('REVIEW_NOT_FOUND');
+			await put(author, randomUUID(), edit).expect(404);
+
+			await em.nativeUpdate(ReviewSchema, { id: created.id }, { status: 'removed' });
+			const removed = await put(author, created.id, edit).expect(409);
+			expect(removed.body.code).toBe('REVIEW_REMOVED');
+		});
+
+		it('validates like posting, and ignores a building in the body', async () => {
+			const user = await newUser();
+			const { body: created } = await post(user, form(refTo(newAddress()))).expect(201);
+			const bad = await put(user, created.id, { ...edit, floor: 101 }).expect(400);
+			expect(bad.body.details[0].path).toBe('floor');
+
+			const moved = await put(user, created.id, {
+				...edit,
+				building: { id: randomUUID() },
+				floor: 7,
+			}).expect(200);
+			expect(moved.body).toMatchObject({ buildingId: created.buildingId, floor: 7 });
+		});
+
+		it('simultaneous edits each keep the version they replaced', async () => {
+			const user = await newUser();
+			const { body: created } = await post(user, form(refTo(newAddress()))).expect(201);
+			const floors = [4, 5, 6, 7];
+			const responses = await Promise.all(
+				floors.map((floor) => put(user, created.id, { ...edit, floor })),
+			);
+			expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+
+			const history = await revisions(created.id);
+			const before = history.map((r) => r.snapshot.floor);
+			expect(before).toHaveLength(4);
+			expect(new Set(before).size).toBe(4);
+		});
+	});
+
+	describe('deleting and listing your own', () => {
+		it('lists only your reviews, newest first, held ones included', async () => {
+			const user = await newUser();
+			await post(await newUser(), form(refTo(newAddress()))).expect(201);
+			const first = await post(user, form(refTo(newAddress()))).expect(201);
+			const held = await post(
+				user,
+				form(refTo(newAddress()), { description: 'tel. 501 234 567' }),
+			).expect(201);
+
+			const res = await http().get('/api/me/reviews').set('Cookie', user.cookie).expect(200);
+			expect(res.body.map((r: { id: string }) => r.id)).toEqual([held.body.id, first.body.id]);
+			expect(res.body[0]).toMatchObject({ status: 'held', holdReasons: ['phone'], isMine: true });
+			await http().get('/api/me/reviews').expect(401);
+		});
+
+		it('deletes your review with its history, keeps the building, and lets you post again', async () => {
+			const user = await newUser();
+			const address = newAddress();
+			const { body: created } = await post(user, form(refTo(address))).expect(201);
+			await http()
+				.put(`/api/reviews/${created.id}`)
+				.set('Cookie', user.cookie)
+				.send({ ...form({}), building: undefined, floor: 9 })
+				.expect(200);
+
+			const other = await newUser();
+			const forbidden = await http()
+				.delete(`/api/reviews/${created.id}`)
+				.set('Cookie', other.cookie)
+				.expect(404);
+			expect(forbidden.body.code).toBe('REVIEW_NOT_FOUND');
+			await http().delete(`/api/reviews/${created.id}`).expect(401);
+
+			await http().delete(`/api/reviews/${created.id}`).set('Cookie', user.cookie).expect(204);
+			await http().delete(`/api/reviews/${created.id}`).set('Cookie', user.cookie).expect(404);
+			await http().get(`/api/reviews/${created.id}`).set('Cookie', user.cookie).expect(404);
+			expect(await em.fork().count(ReviewRevisionSchema, { review: created.id })).toBe(0);
+
+			await http().get(`/api/buildings/${created.buildingId}`).expect(200);
+			const again = await post(user, form({ id: created.buildingId })).expect(201);
+			expect(again.body.id).not.toBe(created.id);
+		});
+
+		it('a removed review can still be deleted', async () => {
+			const user = await newUser();
+			const { body } = await post(user, form(refTo(newAddress()))).expect(201);
+			await em.nativeUpdate(ReviewSchema, { id: body.id }, { status: 'removed' });
+			await http().delete(`/api/reviews/${body.id}`).set('Cookie', user.cookie).expect(204);
+		});
 	});
 
 	it('deleting the account deletes its reviews and keeps the building', async () => {

@@ -137,7 +137,7 @@ CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
 Why it looks like this:
 
 - **Ratings are lived experience only** ([product.md](product.md#what-gets-rated)). `noise_outside` is perceived noise — it depends on `floor` and `position` (courtyard side on the 8th floor vs street side on the 1st). `transport` is experienced reliability/traffic, not stop counts.
-- **One review per user per building**, edited in place, with every previous version in `review_revisions`.
+- **One review per user per building**, edited in place, with every previous public version in `review_revisions`.
   - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
 - **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later (Q14). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
 - **`status`** supports hybrid moderation ([compliance.md](compliance.md#moderation)).
@@ -190,7 +190,9 @@ CREATE INDEX idx_reviews_building_created ON reviews(building_id, created_at, id
 
 ## review_revisions
 
-Previous versions of a review, written on every edit (same transaction as the update).
+Previous versions of a review, written on every edit that changes something (same transaction as the update, with the review row locked).
+
+Only versions that were public are kept: a held version was never shown, and may contain the email or phone number the author has just removed ([decisions/0013](decisions/0013-review-holding.md)).
 
 ```sql
 CREATE TABLE "review_revisions" (

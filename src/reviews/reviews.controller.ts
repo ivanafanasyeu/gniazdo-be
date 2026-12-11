@@ -1,7 +1,8 @@
 import { Authenticate, CurrentUser } from '@nestjs/authentication';
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import {
 	ApiCreatedResponse,
+	ApiNoContentResponse,
 	ApiOkResponse,
 	ApiOperation,
 	ApiQuery,
@@ -22,6 +23,8 @@ import {
 	type ReviewResponse,
 	reviewResponseSchema,
 	toReviewResponse,
+	type UpdateReview,
+	updateReviewSchema,
 } from './review.schemas.js';
 import { ReviewsService } from './reviews.service.js';
 
@@ -50,6 +53,56 @@ export class ReviewsController {
 		@Body({ schema: createReviewSchema }) body: CreateReview,
 	): Promise<ReviewResponse> {
 		return toReviewResponse(await this.reviews.create(user.id, body), user.id);
+	}
+
+	@Put('reviews/:id')
+	@Authenticate({ verifiedEmail: true })
+	@ApiOperation({ summary: 'Edit your review' })
+	@ApiOkResponse({
+		standardSchema: reviewResponseSchema,
+		description: 'Held again if the description has an email or phone number, published if not',
+	})
+	@ApiErrorResponses({
+		400: 'VALIDATION_FAILED',
+		401: 'Not signed in',
+		403: 'email_unverified',
+		404: 'REVIEW_NOT_FOUND, also when it is not yours',
+		409: 'REVIEW_REMOVED: removed by moderation',
+	})
+	async updateReview(
+		@CurrentUser() user: User,
+		@Param('id', { schema: z.uuid() }) id: string,
+		@Body({ schema: updateReviewSchema }) body: UpdateReview,
+	): Promise<ReviewResponse> {
+		return toReviewResponse(await this.reviews.update(user.id, id, body), user.id);
+	}
+
+	@Delete('reviews/:id')
+	@HttpCode(204)
+	@ApiOperation({ summary: 'Delete your review, immediately and with its history' })
+	@ApiNoContentResponse({ description: 'Deleted; the building stays' })
+	@ApiErrorResponses({
+		400: 'VALIDATION_FAILED',
+		401: 'Not signed in',
+		404: 'REVIEW_NOT_FOUND, also when it is not yours',
+	})
+	async deleteReview(
+		@CurrentUser() user: User,
+		@Param('id', { schema: z.uuid() }) id: string,
+	): Promise<void> {
+		await this.reviews.delete(user.id, id);
+	}
+
+	@Get('me/reviews')
+	@ApiOperation({ summary: 'List your reviews, held and removed ones included' })
+	@ApiOkResponse({
+		standardSchema: z.array(reviewResponseSchema),
+		description: 'Newest first. One review per building, so no paging.',
+	})
+	@ApiErrorResponses({ 401: 'Not signed in' })
+	async listMyReviews(@CurrentUser() user: User): Promise<ReviewResponse[]> {
+		const reviews = await this.reviews.listMine(user.id);
+		return reviews.map((review) => toReviewResponse(review, user.id));
 	}
 
 	@Get('reviews/:id')

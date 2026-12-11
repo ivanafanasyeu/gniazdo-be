@@ -618,6 +618,161 @@
 			}
 		},
 		"/api/reviews/{id}": {
+			"put": {
+				"operationId": "updateReview",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateReviewRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Held again if the description has an email or phone number, published if not",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Review"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "email_unverified",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "REVIEW_NOT_FOUND, also when it is not yours",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "REVIEW_REMOVED: removed by moderation",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Edit your review",
+				"tags": [
+					"reviews"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			},
+			"delete": {
+				"operationId": "deleteReview",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Deleted; the building stays"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "REVIEW_NOT_FOUND, also when it is not yours",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Delete your review, immediately and with its history",
+				"tags": [
+					"reviews"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			},
 			"get": {
 				"operationId": "getReview",
 				"parameters": [
@@ -673,6 +828,46 @@
 				"summary": "Get a review",
 				"tags": [
 					"reviews"
+				]
+			}
+		},
+		"/api/me/reviews": {
+			"get": {
+				"operationId": "listMyReviews",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "Newest first. One review per building, so no paging.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/Review"
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "List your reviews, held and removed ones included",
+				"tags": [
+					"reviews"
+				],
+				"security": [
+					{
+						"session": []
+					}
 				]
 			}
 		},
@@ -1435,6 +1630,134 @@
 					"updatedAt"
 				],
 				"additionalProperties": false
+			},
+			"UpdateReviewRequest": {
+				"type": "object",
+				"properties": {
+					"residentType": {
+						"type": "string",
+						"enum": [
+							"tenant",
+							"owner"
+						]
+					},
+					"livedFrom": {
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"livedTo": {
+						"description": "Empty: still lives there",
+						"nullable": true,
+						"type": "string",
+						"pattern": "^(19|20)\\d{2}-(0[1-9]|1[0-2])$",
+						"example": "2024-03"
+					},
+					"floor": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"position": {
+						"description": "Sides of the building the flat faces, if known",
+						"maxItems": 4,
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"n",
+								"s",
+								"e",
+								"w"
+							]
+						}
+					},
+					"description": {
+						"description": "A review with an email or phone number in it is held",
+						"nullable": true,
+						"type": "string",
+						"maxLength": 3000
+					},
+					"ratings": {
+						"type": "object",
+						"properties": {
+							"noiseOutside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"noiseInside": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"comfort": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"payments": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"utilitiesServices": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"managingCompany": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"parking": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"neighbours": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"facilities": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"temperature": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							},
+							"transport": {
+								"nullable": true,
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 5
+							}
+						},
+						"description": "At least one"
+					}
+				},
+				"required": [
+					"residentType",
+					"livedFrom",
+					"floor",
+					"ratings"
+				],
+				"description": "The whole form: a field left out is cleared. The building can’t change."
 			},
 			"ReviewPage": {
 				"type": "object",

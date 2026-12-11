@@ -45,49 +45,58 @@ const buildingRefSchema = z.union([
 ]);
 export type BuildingRef = z.infer<typeof buildingRefSchema>;
 
+const reviewFields = {
+	residentType: z.enum(RESIDENT_TYPES),
+	livedFrom: monthSchema,
+	livedTo: monthSchema.nullish().meta({ description: 'Empty: still lives there' }),
+	floor: z.int().min(0).max(MAX_FLOOR),
+	position: z
+		.array(z.enum(BUILDING_SIDES))
+		.max(BUILDING_SIDES.length)
+		.refine((sides) => new Set(sides).size === sides.length, 'Sides must not repeat')
+		.optional()
+		.meta({ description: 'Sides of the building the flat faces, if known' }),
+	description: z
+		.string()
+		.trim()
+		.max(MAX_DESCRIPTION_LENGTH)
+		// PostgreSQL text can't hold it.
+		.refine((text) => !text.includes('\0'), 'Invalid character')
+		.nullish()
+		.meta({ description: 'A review with an email or phone number in it is held' }),
+	ratings: z
+		.object(ratingsShape(ratingValue.nullish()))
+		.refine((ratings) => RATING_KEYS.some((key) => ratings[key] != null), 'Rate at least one thing')
+		.meta({ description: 'At least one' }),
+};
+
+function checkDates(
+	review: { livedFrom: string; livedTo?: string | null },
+	ctx: z.RefinementCtx,
+): void {
+	const latest = latestMonth();
+	for (const key of ['livedFrom', 'livedTo'] as const) {
+		const month = review[key];
+		if (month && month > latest) {
+			ctx.addIssue({ code: 'custom', path: [key], message: 'Must not be in the future' });
+		}
+	}
+	if (review.livedTo && review.livedTo < review.livedFrom) {
+		ctx.addIssue({ code: 'custom', path: ['livedTo'], message: 'Must not be before livedFrom' });
+	}
+}
+
 export const createReviewSchema = z
-	.object({
-		building: buildingRefSchema,
-		residentType: z.enum(RESIDENT_TYPES),
-		livedFrom: monthSchema,
-		livedTo: monthSchema.nullish().meta({ description: 'Empty: still lives there' }),
-		floor: z.int().min(0).max(MAX_FLOOR),
-		position: z
-			.array(z.enum(BUILDING_SIDES))
-			.max(BUILDING_SIDES.length)
-			.refine((sides) => new Set(sides).size === sides.length, 'Sides must not repeat')
-			.optional()
-			.meta({ description: 'Sides of the building the flat faces, if known' }),
-		description: z
-			.string()
-			.trim()
-			.max(MAX_DESCRIPTION_LENGTH)
-			// PostgreSQL text can't hold it.
-			.refine((text) => !text.includes('\0'), 'Invalid character')
-			.nullish()
-			.meta({ description: 'A review with an email or phone number in it is held' }),
-		ratings: z
-			.object(ratingsShape(ratingValue.nullish()))
-			.refine(
-				(ratings) => RATING_KEYS.some((key) => ratings[key] != null),
-				'Rate at least one thing',
-			)
-			.meta({ description: 'At least one' }),
-	})
-	.superRefine((review, ctx) => {
-		const latest = latestMonth();
-		for (const key of ['livedFrom', 'livedTo'] as const) {
-			const month = review[key];
-			if (month && month > latest) {
-				ctx.addIssue({ code: 'custom', path: [key], message: 'Must not be in the future' });
-			}
-		}
-		if (review.livedTo && review.livedTo < review.livedFrom) {
-			ctx.addIssue({ code: 'custom', path: ['livedTo'], message: 'Must not be before livedFrom' });
-		}
-	})
+	.object({ building: buildingRefSchema, ...reviewFields })
+	.superRefine(checkDates)
 	.meta({ id: 'CreateReviewRequest' });
 export type CreateReview = z.infer<typeof createReviewSchema>;
+
+export const updateReviewSchema = z.object(reviewFields).superRefine(checkDates).meta({
+	id: 'UpdateReviewRequest',
+	description: 'The whole form: a field left out is cleared. The building can’t change.',
+});
+export type UpdateReview = z.infer<typeof updateReviewSchema>;
 
 export const reviewResponseSchema = z
 	.object({

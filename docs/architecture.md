@@ -123,6 +123,9 @@ Code: `src/reviews/`. Endpoints (under `/api`):
 - `POST reviews` — verified email needed. Published at once, or held when the text has an email or phone number ([decisions/0013](decisions/0013-review-holding.md)).
 - `GET reviews/:id` — anyone; a held or removed review only for its author (404 for others).
 - `GET buildings/:id/reviews?cursor=&limit=` — published ones, newest first.
+- `PUT reviews/:id` — author only, the whole form; the building can't change. Checked for personal data again, so removing it publishes a held review. A review removed by moderation can't be edited (409).
+- `DELETE reviews/:id` — author only; deleted with its history at once. The building stays.
+- `GET me/reviews` — your reviews, held and removed ones included.
 
 Responses never carry the author's id or email, only `isMine`.
 
