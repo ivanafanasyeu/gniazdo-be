@@ -35,14 +35,17 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+# Secrets: none in the repo (SECURITY.md)
+.env*
+!.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+*.tfstate*
 
 # temp directory
 .temp

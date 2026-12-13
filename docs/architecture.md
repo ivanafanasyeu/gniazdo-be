@@ -8,6 +8,7 @@ Related: [product.md](product.md) · [data-model.md](data-model.md) · [complian
 - **gniazdo-be** — NestJS API, modular monolith.
 - **PostgreSQL + PostGIS** — main store (`geography` type for building location).
 - **Geocoder** — OSM-based address autocomplete behind a `GeocodingProvider` interface (see below).
+- **Hosting** — EU VPS (OVH or Hetzner): one for the app and database, one for Photon ([Deployment](#deployment)).
 - **Post-MVP:** ID verification provider (Q17), object storage + job queue for residence documents, B2B clients via public API / MCP.
 
 ## Backend structure
@@ -58,11 +59,11 @@ sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {
 
 [Photon](https://github.com/komoot/photon) (OSM-based), behind a `GeocodingProvider` interface so switching touches only the adapter ([decisions/0012](decisions/0012-geocoder.md)). Code: `src/geocoding/`. Server: `PHOTON_URL`.
 
-| Environment     | Server                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| Production      | Our own Photon. The app refuses to start without `PHOTON_URL` or with the public server       |
-| Development     | Public `photon.komoot.io`. **Development only**: shared, for occasional use, bans heavy users |
-| Automated tests | Never a real one: a fake geocoder, and saved responses for the adapter                        |
+| Environment     | Server                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production      | Our own Photon on a separate VPS ([decisions/0014](decisions/0014-hosting.md)). The app refuses to start without `PHOTON_URL` or with the public server |
+| Development     | Public `photon.komoot.io`. **Development only**: shared, for occasional use, bans heavy users                                                           |
+| Automated tests | Never a real one: a fake geocoder, and saved responses for the adapter                                                                                  |
 
 Limits on the public server, per running app: 1 request per second, 500 per day. On any server: answers are cached for 24 hours, and after a 429 or 403 nothing is sent for 10 minutes. Over a limit, or when Photon is down, the API answers 503. Only building coordinates are sent, nothing about the user.
 
@@ -144,6 +145,24 @@ User uploads file ─▶ object storage (S3-compatible, encrypted, lifecycle aut
 ```
 
 Kafka is not used for this: it is an event log, not blob storage (~1 MB message default), and single messages can't be reliably deleted.
+
+## Deployment
+
+Two EU VPS, provider OVH or Hetzner (Q23). Why: [decisions/0014](decisions/0014-hosting.md).
+
+```
+app VPS:     internet ──HTTPS──▶ reverse proxy (TLS) ──▶ app ──▶ db (PostgreSQL + PostGIS)
+                                                          │      migrate (one-shot, per release)
+                                                          │
+                                                          │ private network / firewall allowlist
+                                                          ▼
+Photon VPS:                                            Photon (OSM extract), not reachable from the internet
+```
+
+- The app VPS runs `docker-compose.yml`'s services: `db` → `migrate` → `app` (migrations as a release step, never on boot).
+- Photon gets its own server: much more RAM and disk than the API, its own update schedule, and re-indexing can't slow the API. `PHOTON_URL` is its private address.
+- Production secrets live only on the app VPS, in a root-owned env file passed with `docker compose --env-file` ([SECURITY.md](../SECURITY.md)).
+- Backups of the database are encrypted and stored off the VPS. Logs: Q20. Domain setup: Q15. Mail provider: Q21.
 
 ## Caching (later, only if needed)
 

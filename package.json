@@ -3,10 +3,11 @@
 	"version": "0.0.1",
 	"private": true,
 	"description": "",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"author": "Ivan Afanasyeu dev@afivip.com",
 	"type": "module",
 	"scripts": {
+		"prepare": "git config core.hooksPath .githooks || true",
 		"build": "nest build",
 		"deploy": "nest deploy",
 		"fmt": "oxfmt",

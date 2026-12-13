@@ -1,0 +1,9 @@
+#!/bin/sh
+# Enabled by `pnpm install` (the `prepare` script sets core.hooksPath). See SECURITY.md.
+if ! command -v gitleaks >/dev/null 2>&1; then
+	echo "pre-commit: gitleaks is not installed, so staged changes can't be checked for secrets." >&2
+	echo "Install it (macOS: brew install gitleaks; others: https://github.com/gitleaks/gitleaks#installing)." >&2
+	exit 1
+fi
+
+exec gitleaks git --pre-commit --staged --redact --no-banner

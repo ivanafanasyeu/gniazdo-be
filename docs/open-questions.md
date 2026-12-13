@@ -16,6 +16,7 @@ Numbers are stable (other docs refer to them); gaps are questions already decide
 | 20  | Log storage and retention                                     | first deploy                   |
 | 21  | Email provider (transactional mail)                           | first deploy                   |
 | 22  | Many reviews of one building in a short time                  | after the MVP                  |
+| 23  | VPS provider: OVH or Hetzner                                  | first deploy                   |
 
 ## 5. MCP
 
@@ -31,7 +32,7 @@ Plain average vs weighting recent reviews higher; possibly weighting verified re
 
 ## 15. API domain
 
-`api.gniazdo.domain` (cookie on `.gniazdo.domain`, `SameSite=Lax`, needs CORS) vs proxy `gniazdo.domain/api` through Astro (same origin, no CORS). Leaning proxy.
+`api.gniazdo.domain` (cookie on `.gniazdo.domain`, `SameSite=Lax`, needs CORS) vs proxy `gniazdo.domain/api` through Astro (same origin, no CORS). Leaning proxy. Either works with the reverse proxy on the app VPS ([decisions/0014](decisions/0014-hosting.md)).
 
 ## 17. Identity verification provider
 
@@ -47,7 +48,7 @@ Reviewer picks or enters the developer / managing company in the review form; ad
 
 ## 20. Log storage and retention
 
-Where production logs go (stdout collected by the host, a log service) and how long they are kept. Logs hold no personal data by design ([compliance.md](compliance.md#logs)), but a short retention (e.g. 14–30 days) still limits risk. If a hosted service is used, it needs a DPA and EU storage.
+Where production logs go and how long they are kept. Starting point: Docker collects stdout on the app VPS ([decisions/0014](decisions/0014-hosting.md)), with log rotation; a log service later if needed. Logs hold no personal data by design ([compliance.md](compliance.md#logs)), but a short retention (e.g. 14–30 days) still limits risk. If a hosted service is used, it needs a DPA and EU storage.
 
 ## 21. Email provider
 
@@ -56,3 +57,7 @@ Sends verification (later password reset) emails through the `Mailer` interface 
 ## 22. Bursts of reviews
 
 Whether to hold or flag reviews when one building suddenly gets many (a campaign by a company, or against one), and at what number. Needs real traffic to pick a threshold. Context: [decisions/0013](decisions/0013-review-holding.md).
+
+## 23. VPS provider
+
+OVH or Hetzner, for both the app VPS and the Photon VPS ([decisions/0014](decisions/0014-hosting.md)). Compare: price per GB of RAM and disk (Photon needs the most; size to measure for a Poland, then EU, extract), data centre in the EU (ideally close to Poland), private networking between the two servers, snapshots and backup storage, DPA terms.

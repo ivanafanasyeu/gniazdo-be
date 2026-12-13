@@ -20,6 +20,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0011](0011-authentication.md)          | Email + password, server-side sessions in an HttpOnly cookie                | accepted |
 | [0012](0012-geocoder.md)                | Photon as the geocoder; our own server in production                        | accepted |
 | [0013](0013-review-holding.md)          | Hold reviews only for personal data; amends 0009                            | accepted |
+| [0014](0014-hosting.md)                 | EU VPS (OVH or Hetzner); Photon on its own VPS                              | accepted |
 
 ## Template
 

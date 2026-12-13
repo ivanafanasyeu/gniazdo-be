@@ -1,6 +1,6 @@
 # gniazdo — compliance
 
-Legal requirements, content rules and the go-live checklist. This is the basis for the T&C, review guidelines and privacy policy on `/documents`.
+Legal requirements, content rules and the go-live checklist. This is the basis for the T&C, review guidelines and privacy policy on `/documents`. It is a working analysis for planning, not legal advice.
 
 The DSA applies from the first day reviews are **public**. A closed demo is fine; open sign-ups count as live.
 
@@ -68,4 +68,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
 - [ ] Rate limiting on sign-in, sign-up, verification resend and posting reviews
-- [ ] Our own Photon server running ([decisions/0012](decisions/0012-geocoder.md)), OpenStreetMap attribution shown
+- [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
+- [ ] VPS provider chosen, EU data centre, DPA signed (Q23)
+- [ ] Database backups: encrypted, stored off the VPS, restore tested
+- [ ] Production secrets only on the app VPS, none in the repo ([SECURITY.md](../SECURITY.md))

@@ -18,6 +18,7 @@ NestJS 12 API (ESM, TypeScript) for gniazdo, a review platform for apartment bui
 - `docs/open-questions.md` — undecided questions (numbered, e.g. Q6)
 - `docs/decisions/` — ADRs; template and rules in its README
 - `ROADMAP.md`, `TODO.md` — what to build next
+- `SECURITY.md` — how secrets are kept out of the repo (gitleaks hook + CI), where production secrets live
 - Frontend is a separate repo (`../gniazdo-fe`). Don't edit it from here.
 
 ## Project choices that override defaults (including the nestjs-* skills)

@@ -1,5 +1,7 @@
 # gniazdo-be
 
+> **Status:** a portfolio project, designed and built as if for production. The docs describe the intended product, architecture, hosting and compliance setup. They are a plan, not a description of a live service, and they may change. Nothing here is legal advice.
+
 Backend of **gniazdo** — a review platform for apartment buildings. People rate what it is like to live in a building (noise isolation, temperature, neighbours, managing company…) to help others before buying or renting. Poland first, EU shortly after.
 
 Stack: NestJS · PostgreSQL + PostGIS · MikroORM.
@@ -28,11 +30,12 @@ Each repo has a `CONTEXT.md` with notes and domain knowledge for AI agents.
 | [docs/open-questions.md](docs/open-questions.md) | Questions not decided yet                               |
 | [docs/decisions/](docs/decisions/)               | Architecture decision records (cross-cutting decisions) |
 | [ROADMAP.md](ROADMAP.md)                         | What to build, in order                                 |
+| [SECURITY.md](SECURITY.md)                       | Reporting vulnerabilities, keeping secrets out of git   |
 | [CONTEXT.md](CONTEXT.md)                         | Notes for AI agents                                     |
 
 ## Setup
 
-Needs Node 24, pnpm (`corepack enable`) and Docker.
+Needs Node 24, pnpm (`corepack enable`), Docker and [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`). `pnpm install` turns on a pre-commit hook that checks staged changes for secrets ([SECURITY.md](SECURITY.md)).
 
 ```bash
 pnpm install
@@ -53,7 +56,7 @@ pnpm start:dev        # watch mode on PORT (default 3000)
 pnpm db:down          # stop containers (add -v to the compose command to wipe data)
 ```
 
-Production build, as it will be deployed: `pnpm docker:up` builds the image and runs `db` → `migrate` (one-shot, applies migrations) → `app`.
+Production build, as it will run on the app VPS ([decisions/0014](docs/decisions/0014-hosting.md)): `pnpm docker:up` builds the image and runs `db` → `migrate` (one-shot, applies migrations) → `app`.
 
 Probes: `GET /health` (process up, no DB) and `GET /ready` (database reachable).
 
@@ -90,3 +93,7 @@ pnpm fmt              # oxfmt
 ```
 
 e2e tests never touch the dev database: each run starts a fresh container via Testcontainers, applies migrations, and removes it afterwards.
+
+## License
+
+[MIT](LICENSE)
