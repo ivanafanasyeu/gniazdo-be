@@ -1,12 +1,15 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import { Public } from '../auth/public.decorator.js';
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
 import {
+	type BuildingLookup,
+	buildingLookupSchema,
 	type BuildingResponse,
 	buildingResponseSchema,
+	externalIdSchema,
 	toBuildingResponse,
 } from './building.schemas.js';
 import { BuildingsService } from './buildings.service.js';
@@ -15,6 +18,24 @@ import { BuildingsService } from './buildings.service.js';
 @Controller('buildings')
 export class BuildingsController {
 	constructor(private readonly buildings: BuildingsService) {}
+
+	// Declared before `:id`: Express matches routes in order.
+	@Get('lookup')
+	@Public()
+	@ApiOperation({ summary: 'Get the address of a search suggestion' })
+	@ApiOkResponse({ standardSchema: buildingLookupSchema, description: 'The address' })
+	@ApiErrorResponses({
+		400: 'VALIDATION_FAILED, BUILDING_NOT_RECOGNISED or COUNTRY_NOT_SUPPORTED',
+		503: 'The address lookup is unavailable; try again later',
+	})
+	async lookupBuilding(
+		@Query('source', { schema: z.literal('osm') }) _source: 'osm',
+		@Query('externalId', { schema: externalIdSchema }) externalId: string,
+		@Query('lat', { schema: z.coerce.number().min(-90).max(90) }) lat: number,
+		@Query('lng', { schema: z.coerce.number().min(-180).max(180) }) lng: number,
+	): Promise<BuildingLookup> {
+		return this.buildings.lookup({ externalId, location: { lat, lng } });
+	}
 
 	@Get(':id')
 	@Public()

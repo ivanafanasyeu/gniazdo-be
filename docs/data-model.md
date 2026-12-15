@@ -121,13 +121,17 @@ WHERE country_code = $1
 LIMIT 1;
 ```
 
-Address search column and indexes:
+Address search column and indexes. `search_text()` lower-cases, removes accents (`unaccent`, "Złota" → "zlota") and turns punctuation into spaces, with a space before every word. So `LIKE '% zlo%'` finds words that start with "zlo", and the trigram index (`pg_trgm`) makes it fast. PostgreSQL's full-text search was dropped: it matched whole words only, with accents.
 
 ```sql
-ALTER TABLE buildings ADD COLUMN address_search tsvector
-  GENERATED ALWAYS AS (to_tsvector('simple', address)) STORED;
+CREATE FUNCTION search_text(value text) RETURNS text
+  LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+  RETURN ' ' || regexp_replace(lower(unaccent('unaccent', value)), '[\s,.;()]+', ' ', 'g');
 
-CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search);
+ALTER TABLE buildings ADD COLUMN address_search text
+  GENERATED ALWAYS AS (search_text(address)) STORED;
+
+CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search gin_trgm_ops);
 CREATE INDEX idx_buildings_country ON buildings(country_code);
 CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
 ```

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { buildingRefSchema } from '../buildings/building.schemas.js';
 import { findPersonalData, PERSONAL_DATA_KINDS } from './personal-data.js';
 import {
 	BUILDING_SIDES,
@@ -26,24 +27,6 @@ function ratingsShape<T extends z.ZodType>(value: T) {
 	return Object.fromEntries(RATING_KEYS.map((key) => [key, value])) as Record<RatingKey, T>;
 }
 const ratingValue = z.int().min(1).max(5);
-
-const buildingRefSchema = z.union([
-	z.object({ id: z.uuid() }).meta({ description: 'A building that is already in gniazdo' }),
-	z
-		.object({
-			source: z.literal('osm'),
-			externalId: z
-				.string()
-				.regex(/^[NWR]\d{1,15}$/)
-				.meta({ description: 'OSM type and id', example: 'W33068248' }),
-			location: z.object({
-				lat: z.number().min(-90).max(90),
-				lng: z.number().min(-180).max(180),
-			}),
-		})
-		.meta({ description: 'An address suggestion. The server looks the address up itself.' }),
-]);
-export type BuildingRef = z.infer<typeof buildingRefSchema>;
 
 const reviewFields = {
 	residentType: z.enum(RESIDENT_TYPES),

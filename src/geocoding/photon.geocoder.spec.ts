@@ -129,4 +129,37 @@ describe('PhotonGeocoder', () => {
 		await expect(limited.findBuilding(reference)).rejects.toThrow(ServiceUnavailableException);
 		expect(fetch).not.toHaveBeenCalled();
 	});
+
+	describe('search', () => {
+		it('suggests buildings in the country, without shops or places abroad', async () => {
+			const abroad = {
+				...building,
+				properties: { ...building.properties, osm_id: 7, countrycode: 'CZ' },
+			};
+			fetch.mockResolvedValue(answer(bank, abroad, building));
+
+			const found = await geocoder.search('Złota 44', 'PL');
+
+			expect(found.map((b) => b.externalId)).toEqual(['W33068248']);
+			const url = new URL(String(fetch.mock.calls[0][0]));
+			expect(url.origin + url.pathname).toBe('http://photon:2322/api');
+			expect(url.searchParams.get('q')).toBe('złota 44');
+			expect(url.searchParams.get('bbox')).toBe('14.07,49.0,24.15,54.84');
+		});
+
+		it('asks once for the same text, and answers the lookup of a pick without a request', async () => {
+			await geocoder.search('Złota 44', 'PL');
+			await geocoder.search('  złota   44 ', 'PL');
+			expect(await geocoder.findBuilding(reference)).toMatchObject({ houseNumber: '44' });
+			expect(fetch).toHaveBeenCalledTimes(1);
+		});
+
+		it('waits less for its turn than a lookup', async () => {
+			const limiter = new RequestLimiter({ intervalMs: 2_000, maxPerDay: 100, maxWaitMs: 3_000 });
+			const limited = new PhotonGeocoder('http://photon:2322', limiter);
+			await limited.search('złota', 'PL');
+			await expect(limited.search('złota 4', 'PL')).rejects.toThrow(ServiceUnavailableException);
+			expect(fetch).toHaveBeenCalledTimes(1);
+		});
+	});
 });

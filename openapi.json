@@ -464,6 +464,95 @@
 				]
 			}
 		},
+		"/api/buildings/lookup": {
+			"get": {
+				"operationId": "lookupBuilding",
+				"parameters": [
+					{
+						"name": "source",
+						"required": true,
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"osm"
+							]
+						}
+					},
+					{
+						"name": "externalId",
+						"required": true,
+						"in": "query",
+						"description": "OSM type and id",
+						"schema": {
+							"type": "string",
+							"pattern": "^[NWR]\\d{1,15}$",
+							"description": "OSM type and id",
+							"example": "W33068248"
+						}
+					},
+					{
+						"name": "lat",
+						"required": true,
+						"in": "query",
+						"schema": {
+							"type": "number",
+							"minimum": -90,
+							"maximum": 90
+						}
+					},
+					{
+						"name": "lng",
+						"required": true,
+						"in": "query",
+						"schema": {
+							"type": "number",
+							"minimum": -180,
+							"maximum": 180
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The address",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BuildingLookup"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED, BUILDING_NOT_RECOGNISED or COUNTRY_NOT_SUPPORTED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "The address lookup is unavailable; try again later",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Get the address of a search suggestion",
+				"tags": [
+					"buildings"
+				]
+			}
+		},
 		"/api/buildings/{id}": {
 			"get": {
 				"operationId": "getBuilding",
@@ -950,6 +1039,77 @@
 					"reviews"
 				]
 			}
+		},
+		"/api/search": {
+			"get": {
+				"operationId": "search",
+				"parameters": [
+					{
+						"name": "q",
+						"required": true,
+						"in": "query",
+						"description": "Accents are optional",
+						"schema": {
+							"type": "string",
+							"minLength": 3,
+							"maxLength": 200,
+							"description": "Accents are optional",
+							"example": "zlota 44"
+						}
+					},
+					{
+						"name": "country",
+						"required": false,
+						"in": "query",
+						"schema": {
+							"default": "PL",
+							"type": "string",
+							"enum": [
+								"PL"
+							]
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Up to 10, best first",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SearchResults"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "The address lookup is unavailable and gniazdo has no match; try again later",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Suggest buildings for an address, while it is typed",
+				"tags": [
+					"search"
+				]
+			}
 		}
 	},
 	"info": {
@@ -1163,6 +1323,38 @@
 				"required": [
 					"password"
 				]
+			},
+			"BuildingLookup": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"nullable": true,
+						"description": "null: no reviews yet, so not in gniazdo",
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"address": {
+						"type": "string"
+					},
+					"city": {
+						"nullable": true,
+						"type": "string"
+					},
+					"countryCode": {
+						"type": "string",
+						"minLength": 2,
+						"maxLength": 2,
+						"description": "ISO 3166-1 alpha-2"
+					}
+				},
+				"required": [
+					"id",
+					"address",
+					"city",
+					"countryCode"
+				],
+				"additionalProperties": false
 			},
 			"Building": {
 				"type": "object",
@@ -1777,6 +1969,107 @@
 				"required": [
 					"items",
 					"nextCursor"
+				],
+				"additionalProperties": false
+			},
+			"SearchResults": {
+				"type": "object",
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"address": {
+									"type": "string"
+								},
+								"building": {
+									"anyOf": [
+										{
+											"type": "object",
+											"properties": {
+												"id": {
+													"type": "string",
+													"format": "uuid",
+													"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+												}
+											},
+											"required": [
+												"id"
+											],
+											"additionalProperties": false,
+											"description": "A building that is already in gniazdo"
+										},
+										{
+											"type": "object",
+											"properties": {
+												"source": {
+													"type": "string",
+													"enum": [
+														"osm"
+													]
+												},
+												"externalId": {
+													"type": "string",
+													"pattern": "^[NWR]\\d{1,15}$",
+													"description": "OSM type and id",
+													"example": "W33068248"
+												},
+												"location": {
+													"type": "object",
+													"properties": {
+														"lat": {
+															"type": "number",
+															"minimum": -90,
+															"maximum": 90
+														},
+														"lng": {
+															"type": "number",
+															"minimum": -180,
+															"maximum": 180
+														}
+													},
+													"required": [
+														"lat",
+														"lng"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"source",
+												"externalId",
+												"location"
+											],
+											"additionalProperties": false,
+											"description": "An address suggestion. The server looks the address up itself."
+										}
+									],
+									"description": "Without an `id` it has no reviews yet. `POST /api/reviews` takes it as is."
+								},
+								"reviewCount": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991,
+									"description": "Published reviews"
+								}
+							},
+							"required": [
+								"address",
+								"building",
+								"reviewCount"
+							],
+							"additionalProperties": false
+						}
+					},
+					"incomplete": {
+						"type": "boolean",
+						"description": "The address lookup is unavailable: only buildings already in gniazdo"
+					}
+				},
+				"required": [
+					"items",
+					"incomplete"
 				],
 				"additionalProperties": false
 			}

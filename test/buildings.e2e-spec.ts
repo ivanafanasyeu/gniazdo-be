@@ -92,12 +92,12 @@ describe('Buildings (e2e)', () => {
 
 		const [stored] = await em.execute(
 			`select ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng,
-				address_search @@ plainto_tsquery('simple', 'złota 44') as matches
+				address_search as search
 			from buildings where id = ?`,
 			[row.id],
 		);
 
-		expect(stored).toEqual({ lat: 52.2319, lng: 21.0024, matches: true });
+		expect(stored).toEqual({ lat: 52.2319, lng: 21.0024, search: ' zlota 44 00-120 warszawa' });
 	});
 
 	it('a loaded location is not seen as changed, and a changed one is saved', async () => {

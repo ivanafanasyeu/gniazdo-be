@@ -20,14 +20,14 @@ export class RequestLimiter {
 	) {}
 
 	/** Resolves when the request may be sent, or to `false` when it must not be. */
-	async acquire(): Promise<boolean> {
+	async acquire(maxWaitMs = this.limits.maxWaitMs): Promise<boolean> {
 		const now = Date.now();
 		if (now - this.dayStart >= DAY_MS) {
 			this.dayStart = now;
 			this.usedToday = 0;
 		}
 		const slot = Math.max(now, this.nextSlot);
-		if (this.usedToday >= this.limits.maxPerDay || slot - now > this.limits.maxWaitMs) return false;
+		if (this.usedToday >= this.limits.maxPerDay || slot - now > maxWaitMs) return false;
 
 		this.usedToday++;
 		this.nextSlot = slot + this.limits.intervalMs;

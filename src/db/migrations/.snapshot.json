@@ -25,7 +25,7 @@
 				},
 				"address_search": {
 					"name": "address_search",
-					"type": "tsvector",
+					"type": "text",
 					"unsigned": false,
 					"autoincrement": false,
 					"primary": false,
@@ -38,7 +38,8 @@
 					"comment": null,
 					"collation": null,
 					"enumItems": [],
-					"generated": "(to_tsvector('simple', address)) stored"
+					"mappedType": "text",
+					"generated": "search_text(address) stored"
 				},
 				"city": {
 					"name": "city",
@@ -1010,7 +1011,7 @@
 					"comment": null,
 					"collation": null,
 					"enumItems": ["tenant", "owner"],
-					"mappedType": "enum",
+					"mappedType": "unknown",
 					"nativeEnumName": "resident_type"
 				},
 				"status": {
@@ -1028,7 +1029,7 @@
 					"comment": null,
 					"collation": null,
 					"enumItems": ["published", "held", "removed"],
-					"mappedType": "enum",
+					"mappedType": "unknown",
 					"nativeEnumName": "review_status"
 				},
 				"temperature": {
@@ -1147,97 +1148,103 @@
 				{
 					"name": "reviews_any_rating_check",
 					"expression": "num_nonnulls(noise_outside, noise_inside, comfort, payments, utilities_services, managing_company, parking, neighbours, facilities, temperature, transport) > 0",
-					"definition": "check (num_nonnulls(noise_outside, noise_inside, comfort, payments, utilities_services, managing_company, parking, neighbours, facilities, temperature, transport) > 0)"
+					"definition": "CHECK ((num_nonnulls(noise_outside, noise_inside, comfort, payments, utilities_services, managing_company, parking, neighbours, facilities, temperature, transport) > 0))",
+					"columnName": "comfort"
 				},
 				{
 					"name": "reviews_comfort_check",
-					"expression": "comfort between 1 and 5",
-					"definition": "check (comfort between 1 and 5)",
+					"expression": "(comfort >= 1) AND (comfort <= 5)",
+					"definition": "CHECK (((comfort >= 1) AND (comfort <= 5)))",
 					"columnName": "comfort"
 				},
 				{
 					"name": "reviews_description_check",
 					"expression": "char_length(description) <= 3000",
-					"definition": "check (char_length(description) <= 3000)"
+					"definition": "CHECK ((char_length(description) <= 3000))",
+					"columnName": "description"
 				},
 				{
 					"name": "reviews_facilities_check",
-					"expression": "facilities between 1 and 5",
-					"definition": "check (facilities between 1 and 5)",
+					"expression": "(facilities >= 1) AND (facilities <= 5)",
+					"definition": "CHECK (((facilities >= 1) AND (facilities <= 5)))",
 					"columnName": "facilities"
 				},
 				{
 					"name": "reviews_floor_check",
-					"expression": "floor between 0 and 100",
-					"definition": "check (floor between 0 and 100)"
+					"expression": "(floor >= 0) AND (floor <= 100)",
+					"definition": "CHECK (((floor >= 0) AND (floor <= 100)))",
+					"columnName": "floor"
 				},
 				{
 					"name": "reviews_lived_from_check",
-					"expression": "extract(day from lived_from) = 1",
-					"definition": "check (extract(day from lived_from) = 1)"
+					"expression": "EXTRACT(day FROM lived_from) = 1",
+					"definition": "CHECK ((EXTRACT(day FROM lived_from) = (1)::numeric))",
+					"columnName": "lived_from"
 				},
 				{
 					"name": "reviews_lived_to_check",
-					"expression": "lived_to is null or (extract(day from lived_to) = 1 and lived_to >= lived_from)",
-					"definition": "check (lived_to is null or (extract(day from lived_to) = 1 and lived_to >= lived_from))"
+					"expression": "(lived_to IS NULL) OR ((EXTRACT(day FROM lived_to) = 1) AND (lived_to >= lived_from))",
+					"definition": "CHECK (((lived_to IS NULL) OR ((EXTRACT(day FROM lived_to) = (1)::numeric) AND (lived_to >= lived_from))))",
+					"columnName": "lived_from"
 				},
 				{
 					"name": "reviews_managing_company_check",
-					"expression": "managing_company between 1 and 5",
-					"definition": "check (managing_company between 1 and 5)",
+					"expression": "(managing_company >= 1) AND (managing_company <= 5)",
+					"definition": "CHECK (((managing_company >= 1) AND (managing_company <= 5)))",
 					"columnName": "managing_company"
 				},
 				{
 					"name": "reviews_neighbours_check",
-					"expression": "neighbours between 1 and 5",
-					"definition": "check (neighbours between 1 and 5)",
+					"expression": "(neighbours >= 1) AND (neighbours <= 5)",
+					"definition": "CHECK (((neighbours >= 1) AND (neighbours <= 5)))",
 					"columnName": "neighbours"
 				},
 				{
 					"name": "reviews_noise_inside_check",
-					"expression": "noise_inside between 1 and 5",
-					"definition": "check (noise_inside between 1 and 5)",
+					"expression": "(noise_inside >= 1) AND (noise_inside <= 5)",
+					"definition": "CHECK (((noise_inside >= 1) AND (noise_inside <= 5)))",
 					"columnName": "noise_inside"
 				},
 				{
 					"name": "reviews_noise_outside_check",
-					"expression": "noise_outside between 1 and 5",
-					"definition": "check (noise_outside between 1 and 5)",
+					"expression": "(noise_outside >= 1) AND (noise_outside <= 5)",
+					"definition": "CHECK (((noise_outside >= 1) AND (noise_outside <= 5)))",
 					"columnName": "noise_outside"
 				},
 				{
 					"name": "reviews_parking_check",
-					"expression": "parking between 1 and 5",
-					"definition": "check (parking between 1 and 5)",
+					"expression": "(parking >= 1) AND (parking <= 5)",
+					"definition": "CHECK (((parking >= 1) AND (parking <= 5)))",
 					"columnName": "parking"
 				},
 				{
 					"name": "reviews_payments_check",
-					"expression": "payments between 1 and 5",
-					"definition": "check (payments between 1 and 5)",
+					"expression": "(payments >= 1) AND (payments <= 5)",
+					"definition": "CHECK (((payments >= 1) AND (payments <= 5)))",
 					"columnName": "payments"
 				},
 				{
 					"name": "reviews_position_check",
-					"expression": "cardinality(position) <= 4",
-					"definition": "check (cardinality(position) <= 4)"
+					"expression": "cardinality(\"position\") <= 4",
+					"definition": "CHECK ((cardinality(\"position\") <= 4))",
+					"columnName": "position"
 				},
 				{
 					"name": "reviews_temperature_check",
-					"expression": "temperature between 1 and 5",
-					"definition": "check (temperature between 1 and 5)",
+					"expression": "(temperature >= 1) AND (temperature <= 5)",
+					"definition": "CHECK (((temperature >= 1) AND (temperature <= 5)))",
 					"columnName": "temperature"
 				},
 				{
 					"name": "reviews_transport_check",
-					"expression": "transport between 1 and 5",
-					"definition": "check (transport between 1 and 5)",
+					"expression": "(transport >= 1) AND (transport <= 5)",
+					"definition": "CHECK (((transport >= 1) AND (transport <= 5)))",
 					"columnName": "transport"
 				},
 				{
 					"name": "reviews_utilities_services_check",
-					"expression": "utilities_services between 1 and 5",
-					"definition": "check (utilities_services between 1 and 5)",
+					"expression": "(utilities_services >= 1) AND (utilities_services <= 5)",
+					"definition": "CHECK (((utilities_services >= 1) AND (utilities_services <= 5)))",
 					"columnName": "utilities_services"
 				}
 			],
