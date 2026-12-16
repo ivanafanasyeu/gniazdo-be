@@ -143,7 +143,7 @@ Why it looks like this:
 - **Ratings are lived experience only** ([product.md](product.md#what-gets-rated)). `noise_outside` is perceived noise — it depends on `floor` and `position` (courtyard side on the 8th floor vs street side on the 1st). `transport` is experienced reliability/traffic, not stop counts.
 - **One review per user per building**, edited in place, with every previous public version in `review_revisions`.
   - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
-- **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later (Q14). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
+- **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later ([decisions/0015](decisions/0015-building-scores.md)). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
 - **`status`** supports hybrid moderation ([compliance.md](compliance.md#moderation)).
 - **Limits:** floor 0–100, description up to 3,000 characters (~500 words), at least one rating. The side is optional: many people don't know it, and a guess is worse than nothing. A building needs no reviews: it stays when its last one is deleted.
 

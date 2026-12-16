@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { Public } from '../auth/public.decorator.js';
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
+import { ScoresService } from '../scores/scores.service.js';
 import {
 	type BuildingLookup,
 	buildingLookupSchema,
@@ -17,7 +18,10 @@ import { BuildingsService } from './buildings.service.js';
 @ApiTags('buildings')
 @Controller('buildings')
 export class BuildingsController {
-	constructor(private readonly buildings: BuildingsService) {}
+	constructor(
+		private readonly buildings: BuildingsService,
+		private readonly scores: ScoresService,
+	) {}
 
 	// Declared before `:id`: Express matches routes in order.
 	@Get('lookup')
@@ -39,10 +43,11 @@ export class BuildingsController {
 
 	@Get(':id')
 	@Public()
-	@ApiOperation({ summary: 'Get a building' })
+	@ApiOperation({ summary: 'Get a building with its scores' })
 	@ApiOkResponse({ standardSchema: buildingResponseSchema, description: 'The building' })
 	@ApiErrorResponses({ 400: 'VALIDATION_FAILED', 404: 'BUILDING_NOT_FOUND' })
 	async getBuilding(@Param('id', { schema: z.uuid() }) id: string): Promise<BuildingResponse> {
-		return toBuildingResponse(await this.buildings.getById(id));
+		const building = await this.buildings.getById(id);
+		return toBuildingResponse(building, await this.scores.forBuilding(id));
 	}
 }

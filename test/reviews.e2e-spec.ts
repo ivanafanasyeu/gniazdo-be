@@ -115,6 +115,11 @@ describe('Reviews (e2e)', () => {
 			ratings: { noiseOutside: 4, managingCompany: 2, comfort: null },
 		});
 		expect(res.body).not.toHaveProperty('holdReasons');
+		expect(res.body.building).toEqual({
+			id: res.body.buildingId,
+			address: address.address,
+			city: 'Warszawa',
+		});
 
 		const building = await http().get(`/api/buildings/${res.body.buildingId}`).expect(200);
 		expect(building.body).toMatchObject({
@@ -382,6 +387,7 @@ describe('Reviews (e2e)', () => {
 			expect(res.body).toMatchObject({
 				id: created.id,
 				buildingId: created.buildingId,
+				building: created.building,
 				livedTo: null,
 				position: [],
 				description: null,
@@ -397,6 +403,7 @@ describe('Reviews (e2e)', () => {
 				description: created.description,
 				livedTo: '2023-08-01',
 				noiseOutside: 4,
+				building: created.buildingId,
 			});
 		});
 
@@ -486,6 +493,7 @@ describe('Reviews (e2e)', () => {
 
 			const res = await http().get('/api/me/reviews').set('Cookie', user.cookie).expect(200);
 			expect(res.body.map((r: { id: string }) => r.id)).toEqual([held.body.id, first.body.id]);
+			expect(res.body[1].building).toEqual(first.body.building);
 			expect(res.body[0]).toMatchObject({ status: 'held', holdReasons: ['phone'], isMine: true });
 			await http().get('/api/me/reviews').expect(401);
 		});

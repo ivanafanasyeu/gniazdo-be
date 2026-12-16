@@ -131,7 +131,11 @@ Code: `src/reviews/`. Endpoints (under `/api`):
 - `DELETE reviews/:id` — author only; deleted with its history at once. The building stays.
 - `GET me/reviews` — your reviews, held and removed ones included.
 
-Responses never carry the author's id or email, only `isMine`.
+Responses never carry the author's id or email, only `isMine`. Each has its building's address, so a list needs no extra requests.
+
+## Scores
+
+Code: `src/scores/`. `GET buildings/:id` has `scores`: the number of published reviews, an overall score, and per category the average and how many rated it. Plain averages, calculated when read ([decisions/0015](decisions/0015-building-scores.md)).
 
 ## Residence verification (post-MVP)
 

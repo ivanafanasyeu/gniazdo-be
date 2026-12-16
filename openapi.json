@@ -603,7 +603,7 @@
 				"security": [
 					{}
 				],
-				"summary": "Get a building",
+				"summary": "Get a building with its scores",
 				"tags": [
 					"buildings"
 				]
@@ -1429,6 +1429,9 @@
 							"name"
 						],
 						"additionalProperties": false
+					},
+					"scores": {
+						"$ref": "#/components/schemas/Scores"
 					}
 				},
 				"required": [
@@ -1440,7 +1443,293 @@
 					"houseNumber",
 					"postalCode",
 					"location",
-					"developer"
+					"developer",
+					"scores"
+				],
+				"additionalProperties": false
+			},
+			"Scores": {
+				"type": "object",
+				"properties": {
+					"reviewCount": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Published reviews"
+					},
+					"overall": {
+						"nullable": true,
+						"description": "Average of the category averages, 1 decimal. null: no reviews",
+						"type": "number",
+						"minimum": 1,
+						"maximum": 5
+					},
+					"ratings": {
+						"type": "object",
+						"properties": {
+							"noiseOutside": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"noiseInside": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"comfort": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"payments": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"utilitiesServices": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"managingCompany": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"parking": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"neighbours": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"facilities": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"temperature": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							},
+							"transport": {
+								"nullable": true,
+								"description": "null: nobody has rated it",
+								"type": "object",
+								"properties": {
+									"average": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 5
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"average",
+									"count"
+								],
+								"additionalProperties": false
+							}
+						},
+						"required": [
+							"noiseOutside",
+							"noiseInside",
+							"comfort",
+							"payments",
+							"utilitiesServices",
+							"managingCompany",
+							"parking",
+							"neighbours",
+							"facilities",
+							"temperature",
+							"transport"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"reviewCount",
+					"overall",
+					"ratings"
 				],
 				"additionalProperties": false
 			},
@@ -1645,6 +1934,29 @@
 						"format": "uuid",
 						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
 					},
+					"building": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"format": "uuid",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+							},
+							"address": {
+								"type": "string"
+							},
+							"city": {
+								"nullable": true,
+								"type": "string"
+							}
+						},
+						"required": [
+							"id",
+							"address",
+							"city"
+						],
+						"additionalProperties": false
+					},
 					"residentType": {
 						"type": "string",
 						"enum": [
@@ -1809,6 +2121,7 @@
 				"required": [
 					"id",
 					"buildingId",
+					"building",
 					"residentType",
 					"livedFrom",
 					"livedTo",

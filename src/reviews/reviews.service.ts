@@ -1,4 +1,4 @@
-import { LockMode, UniqueConstraintViolationException, wrap } from '@mikro-orm/core';
+import { type Loaded, LockMode, UniqueConstraintViolationException, wrap } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
@@ -13,6 +13,8 @@ import {
 	ReviewSchema,
 } from './review.entity.js';
 import type { CreateReview, UpdateReview } from './review.schemas.js';
+
+export type ReviewWithBuilding = Loaded<ReviewEntity, 'building'>;
 
 function toColumns(input: UpdateReview) {
 	const description = input.description || null;
@@ -38,7 +40,7 @@ export class ReviewsService {
 		private readonly buildings: BuildingsService,
 	) {}
 
-	async create(userId: string, input: CreateReview): Promise<ReviewEntity> {
+	async create(userId: string, input: CreateReview): Promise<ReviewWithBuilding> {
 		// Before the transaction: it may call the geocoder, and must not hold a connection meanwhile.
 		const building = await this.buildings.resolve(input.building);
 		try {
@@ -50,7 +52,7 @@ export class ReviewsService {
 					...toColumns(input),
 				});
 				await em.flush();
-				return review;
+				return this.withBuilding(em, review);
 			});
 		} catch (error) {
 			if (error instanceof UniqueConstraintViolationException) {
@@ -68,7 +70,7 @@ export class ReviewsService {
 	 * Saves the previous version only if it was public: a held one may hold the phone number the
 	 * author has just removed (decisions/0013).
 	 */
-	async update(userId: string, id: string, input: UpdateReview): Promise<ReviewEntity> {
+	async update(userId: string, id: string, input: UpdateReview): Promise<ReviewWithBuilding> {
 		return this.em.transactional(async (em) => {
 			const review = await em.findOne(
 				ReviewSchema,
@@ -88,14 +90,14 @@ export class ReviewsService {
 			const changed = (Object.keys(columns) as (keyof typeof columns)[]).some(
 				(key) => JSON.stringify(review[key]) !== JSON.stringify(columns[key]),
 			);
-			if (!changed) return review;
+			if (!changed) return this.withBuilding(em, review);
 
 			if (review.status === 'published') {
 				em.create(ReviewRevisionSchema, { review, snapshot: wrap(review).toObject() });
 			}
 			em.assign(review, columns);
 			await em.flush();
-			return review;
+			return this.withBuilding(em, review);
 		});
 	}
 
@@ -106,17 +108,17 @@ export class ReviewsService {
 		}
 	}
 
-	async listMine(userId: string): Promise<ReviewEntity[]> {
+	async listMine(userId: string): Promise<ReviewWithBuilding[]> {
 		return this.em.find(
 			ReviewSchema,
 			{ user: userId },
-			{ orderBy: { createdAt: 'desc', id: 'desc' } },
+			{ orderBy: { createdAt: 'desc', id: 'desc' }, populate: ['building'] },
 		);
 	}
 
 	/** 404, not 403, when it isn't public: doesn't reveal that it exists. */
-	async getVisible(id: string, viewerId?: string): Promise<ReviewEntity> {
-		const review = await this.em.findOne(ReviewSchema, { id });
+	async getVisible(id: string, viewerId?: string): Promise<ReviewWithBuilding> {
+		const review = await this.em.findOne(ReviewSchema, { id }, { populate: ['building'] });
 		if (!review || (review.status !== 'published' && review.user.id !== viewerId)) {
 			throw this.notFound();
 		}
@@ -126,7 +128,7 @@ export class ReviewsService {
 	async listPublished(
 		buildingId: string,
 		page: { limit: number; cursor?: string },
-	): Promise<{ items: ReviewEntity[]; nextCursor: string | null }> {
+	): Promise<{ items: ReviewWithBuilding[]; nextCursor: string | null }> {
 		await this.buildings.getById(buildingId);
 		const result = await this.em.findByCursor(ReviewSchema, {
 			where: { building: buildingId, status: 'published' },
@@ -134,8 +136,15 @@ export class ReviewsService {
 			first: page.limit,
 			after: page.cursor,
 			includeCount: false,
+			populate: ['building'],
 		});
 		return { items: result.items, nextCursor: result.hasNextPage ? result.endCursor : null };
+	}
+
+	/** Last, after the revision is saved: its snapshot must hold the building's id, not its data. */
+	private async withBuilding(em: EntityManager, review: ReviewEntity): Promise<ReviewWithBuilding> {
+		const [loaded] = await em.populate([review], ['building']);
+		return loaded;
 	}
 
 	private notFound(): NotFoundException {

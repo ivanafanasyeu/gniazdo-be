@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { type Scores, scoresSchema } from '../scores/scores.schemas.js';
 import type { BuildingWithDeveloper } from './buildings.service.js';
 
 export const externalIdSchema = z
@@ -47,11 +48,15 @@ export const buildingResponseSchema = z
 			lng: z.number().min(-180).max(180),
 		}),
 		developer: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+		scores: scoresSchema,
 	})
 	.meta({ id: 'Building' });
 export type BuildingResponse = z.infer<typeof buildingResponseSchema>;
 
-export function toBuildingResponse(building: BuildingWithDeveloper): BuildingResponse {
+export function toBuildingResponse(
+	building: BuildingWithDeveloper,
+	scores: Scores,
+): BuildingResponse {
 	const developer = building.developer;
 	return {
 		id: building.id,
@@ -63,5 +68,6 @@ export function toBuildingResponse(building: BuildingWithDeveloper): BuildingRes
 		postalCode: building.postalCode ?? null,
 		location: { lat: building.location.lat, lng: building.location.lng },
 		developer: developer ? { id: developer.id, name: developer.name } : null,
+		scores,
 	};
 }
