@@ -65,7 +65,7 @@ sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {
 | Development     | Public `photon.komoot.io`. **Development only**: shared, for occasional use, bans heavy users                                                           |
 | Automated tests | Never a real one: a fake geocoder, and saved responses for the adapter                                                                                  |
 
-Limits on the public server, per running app: 1 request per second, 500 per day. On any server: answers are cached for 24 hours, and after a 429 or 403 nothing is sent for 10 minutes. Over a limit, or when Photon is down, the API answers 503. Only building coordinates are sent, nothing about the user.
+Limits on the public server, per running app: 1 request per second, 500 per day. On any server: answers are cached for 24 hours (in memory), and after a 429 or 403 nothing is sent for 10 minutes. Over a limit, or when Photon is down, the API answers 503. A suggestion waits at most 1 second for its turn, a lookup 3. Only the typed address and building coordinates are sent, nothing about the user.
 
 Why not the others:
 
@@ -77,6 +77,11 @@ Why not the others:
 
 Addresses are not stored as a library up front. Suggestions come from the geocoder; the `buildings` table fills itself over time, so repeat searches stop hitting the external service.
 
+Code: `src/search/`, `src/buildings/`. Endpoints (under `/api`, both public):
+
+- `GET search?q=&country=PL` — up to 10 suggestions while typing. An item's `building` goes to `POST reviews` unchanged: `{ id }` when we have it, the OSM reference when not.
+- `GET buildings/lookup?source=osm&externalId=&lat=&lng=` — the address of a picked suggestion, for a page opened from a link. The address never comes from the link itself: anyone could write anything there.
+
 Search:
 
 ```
@@ -84,34 +89,32 @@ Search:
         ↓
 [GET /api/search?q=&country=]
         ↓
-  1. Query buildings (tsvector full-text)  ← fast, free
-  2. If < 3 results → call geocoder
-  3. Return merged, deduplicated list
+  1. Query buildings (address_search)      ← fast, free
+  2. If < 3 results, or the typed house number isn't among them → call geocoder
+  3. Return merged, deduplicated list, the typed house number first
 ```
 
-Results are restricted to a country. DB query used in step 1:
-
-```sql
-WHERE address_search @@ plainto_tsquery('simple', $1)
-  AND country_code = $2
-```
+- Accents are optional ("zlota" finds "Złota") and every typed word must start a word of the address, so it works while typing. Column and index: [data-model.md](data-model.md#buildings).
+- The house number rule in step 2: with Złota 40, 44 and 46 known, "Złota 4" must still offer number 4.
+- A geocoder result we already have (same rules as below) is returned as ours, with its number of published reviews.
+- Geocoder down: our own results with `incomplete: true`, or 503 when there are none.
 
 Selection:
 
 ```
 User picks a suggestion
         ↓
+has an id → building page
+no id     → "no reviews yet" + option to add a review
+        ↓ only if the user submits a review
 Look up buildings by (source, external_id)
         ↓ not found?
 Fallback: same country + house number within ~15 m
-        ↓
-found     → show reviews
-not found → "no reviews yet" + option to add a review
-        ↓ only if the user submits a review
+        ↓ not found?
 INSERT building + review (one transaction)
 ```
 
-The client sends only which suggestion was picked (OSM id and coordinates). If the building is new, the server fetches its address from the geocoder itself, so a client can't store a made-up one. It needs a house number and a supported country (Poland for now).
+The client sends only which suggestion was picked (OSM id and coordinates). If the building is new, the server fetches its address from the geocoder itself, so a client can't store a made-up one. It needs a house number and a supported country (Poland for now, `src/geocoding/supported-countries.ts`).
 
 A building row is created only when the first review is submitted, never on search alone. Identity rules: `buildings` in [data-model.md](data-model.md).
 
@@ -128,7 +131,11 @@ Code: `src/reviews/`. Endpoints (under `/api`):
 - `DELETE reviews/:id` — author only; deleted with its history at once. The building stays.
 - `GET me/reviews` — your reviews, held and removed ones included.
 
-Responses never carry the author's id or email, only `isMine`.
+Responses never carry the author's id or email, only `isMine`. Each has its building's address, so a list needs no extra requests.
+
+## Scores
+
+Code: `src/scores/`. `GET buildings/:id` has `scores`: the number of published reviews, an overall score, and per category the average and how many rated it. Plain averages, calculated when read ([decisions/0015](decisions/0015-building-scores.md)).
 
 ## Residence verification (post-MVP)
 

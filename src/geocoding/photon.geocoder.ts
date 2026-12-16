@@ -6,12 +6,19 @@ import {
 	type GeocodedBuilding,
 	GeocodingProvider,
 } from './geocoding-provider.js';
+import { PromiseCache } from './promise-cache.js';
 import type { RequestLimiter } from './request-limiter.js';
+import type { SupportedCountry } from './supported-countries.js';
 
 const TIMEOUT_MS = 5_000;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 1_000;
 const REFUSED_PAUSE_MS = 10 * 60 * 1000;
+// A suggestion that comes later is for text the user has already changed.
+const SEARCH_MAX_WAIT_MS = 1_000;
+
+/** West, south, east, north. Reaches over the border, so the country code is checked too. */
+const BOUNDING_BOXES: Record<SupportedCountry, string> = { PL: '14.07,49.0,24.15,54.84' };
 
 const featureSchema = z.object({
 	geometry: z.object({ coordinates: z.tuple([z.number(), z.number()]) }),
@@ -59,12 +66,17 @@ function toBuilding({ geometry, properties }: Feature): GeocodedBuilding | null 
 	};
 }
 
+function referenceKey({ externalId, location }: BuildingReference): string {
+	return `${externalId}@${location.lat.toFixed(5)},${location.lng.toFixed(5)}`;
+}
+
 export class PhotonGeocoder extends GeocodingProvider {
 	private readonly logger = new Logger(PhotonGeocoder.name);
-	private readonly cache = new Map<
-		string,
-		{ expiresAt: number; result: Promise<GeocodedBuilding | null> }
-	>();
+	private readonly buildings = new PromiseCache<GeocodedBuilding | null>(
+		CACHE_TTL_MS,
+		CACHE_MAX_ENTRIES,
+	);
+	private readonly searches = new PromiseCache<GeocodedBuilding[]>(CACHE_TTL_MS, CACHE_MAX_ENTRIES);
 	private pausedUntil = 0;
 
 	constructor(
@@ -74,23 +86,37 @@ export class PhotonGeocoder extends GeocodingProvider {
 		super();
 	}
 
-	/** Caches the promise, so identical simultaneous lookups share one request. */
 	findBuilding(reference: BuildingReference): Promise<GeocodedBuilding | null> {
-		const { externalId, location } = reference;
-		const key = `${externalId}@${location.lat.toFixed(5)},${location.lng.toFixed(5)}`;
-		const cached = this.cache.get(key);
-		if (cached && cached.expiresAt > Date.now()) return cached.result;
+		return this.buildings.get(referenceKey(reference), () => this.lookUp(reference));
+	}
 
-		const result = this.lookUp(reference);
-		this.cache.delete(key);
-		this.cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, result });
-		if (this.cache.size > CACHE_MAX_ENTRIES) {
-			this.cache.delete(this.cache.keys().next().value!);
+	search(query: string, country: SupportedCountry): Promise<GeocodedBuilding[]> {
+		const normalised = query.trim().replace(/\s+/g, ' ').toLowerCase();
+		return this.searches.get(`${country}:${normalised}`, () => this.suggest(normalised, country));
+	}
+
+	private async suggest(query: string, country: SupportedCountry): Promise<GeocodedBuilding[]> {
+		const features = await this.request(
+			'api',
+			{
+				q: query,
+				bbox: BOUNDING_BOXES[country],
+				// More than we show: shops and offices are dropped below.
+				limit: '30',
+				layer: 'house',
+				lang: 'default',
+			},
+			SEARCH_MAX_WAIT_MS,
+		);
+		const found = features
+			.map(toBuilding)
+			.filter((building) => building !== null)
+			.filter((building) => building.countryCode === country);
+		// The pick is looked up next: answer that without a second request.
+		for (const building of found) {
+			this.buildings.set(referenceKey(building), Promise.resolve(building));
 		}
-		result.catch(() => {
-			if (this.cache.get(key)?.result === result) this.cache.delete(key);
-		});
-		return result;
+		return found;
 	}
 
 	/** Photon has no lookup by id: ask what is at the location and pick the match. */
@@ -114,9 +140,13 @@ export class PhotonGeocoder extends GeocodingProvider {
 		return null;
 	}
 
-	private async request(path: string, params: Record<string, string>): Promise<Feature[]> {
+	private async request(
+		path: string,
+		params: Record<string, string>,
+		maxWaitMs?: number,
+	): Promise<Feature[]> {
 		this.assertNotPaused();
-		if (this.limiter && !(await this.limiter.acquire())) {
+		if (this.limiter && !(await this.limiter.acquire(maxWaitMs))) {
 			throw this.unavailable('our own request limit is reached');
 		}
 		// Photon may have refused another request while this one waited for its turn.

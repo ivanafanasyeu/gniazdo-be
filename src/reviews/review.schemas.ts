@@ -1,16 +1,17 @@
 import { z } from 'zod';
 
+import { buildingRefSchema } from '../buildings/building.schemas.js';
 import { findPersonalData, PERSONAL_DATA_KINDS } from './personal-data.js';
+import { ratingsShape } from './ratings-shape.js';
 import {
 	BUILDING_SIDES,
 	MAX_DESCRIPTION_LENGTH,
 	MAX_FLOOR,
 	RATING_KEYS,
-	type RatingKey,
 	RESIDENT_TYPES,
 	REVIEW_STATUSES,
-	type ReviewEntity,
 } from './review.entity.js';
+import type { ReviewWithBuilding } from './reviews.service.js';
 
 const monthSchema = z
 	.string()
@@ -22,28 +23,7 @@ function latestMonth(): string {
 	return new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 7);
 }
 
-function ratingsShape<T extends z.ZodType>(value: T) {
-	return Object.fromEntries(RATING_KEYS.map((key) => [key, value])) as Record<RatingKey, T>;
-}
 const ratingValue = z.int().min(1).max(5);
-
-const buildingRefSchema = z.union([
-	z.object({ id: z.uuid() }).meta({ description: 'A building that is already in gniazdo' }),
-	z
-		.object({
-			source: z.literal('osm'),
-			externalId: z
-				.string()
-				.regex(/^[NWR]\d{1,15}$/)
-				.meta({ description: 'OSM type and id', example: 'W33068248' }),
-			location: z.object({
-				lat: z.number().min(-90).max(90),
-				lng: z.number().min(-180).max(180),
-			}),
-		})
-		.meta({ description: 'An address suggestion. The server looks the address up itself.' }),
-]);
-export type BuildingRef = z.infer<typeof buildingRefSchema>;
 
 const reviewFields = {
 	residentType: z.enum(RESIDENT_TYPES),
@@ -102,6 +82,7 @@ export const reviewResponseSchema = z
 	.object({
 		id: z.uuid(),
 		buildingId: z.uuid(),
+		building: z.object({ id: z.uuid(), address: z.string(), city: z.string().nullable() }),
 		residentType: z.enum(RESIDENT_TYPES),
 		livedFrom: monthSchema,
 		livedTo: monthSchema.nullable().meta({ description: 'null: still lives there' }),
@@ -151,11 +132,13 @@ export const reviewPageSchema = z
 export type ReviewPage = z.infer<typeof reviewPageSchema>;
 
 /** Never the author's id: reviews are anonymous to readers. */
-export function toReviewResponse(review: ReviewEntity, viewerId?: string): ReviewResponse {
+export function toReviewResponse(review: ReviewWithBuilding, viewerId?: string): ReviewResponse {
 	const isMine = review.user.id === viewerId;
+	const { id: buildingId, address, city } = review.building;
 	return {
 		id: review.id,
-		buildingId: review.building.id,
+		buildingId,
+		building: { id: buildingId, address, city: city ?? null },
 		residentType: review.residentType,
 		livedFrom: review.livedFrom.slice(0, 7),
 		livedTo: review.livedTo?.slice(0, 7) ?? null,

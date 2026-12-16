@@ -22,8 +22,8 @@ export const BuildingSchema = defineEntity({
 		address: p.text(),
 		addressSearch: p
 			.text()
-			.columnType('tsvector')
-			.generated(`(to_tsvector('simple', address)) stored`)
+			// The function comes from Migration20261215145438_address_search.
+			.generated(`(search_text(address)) stored`)
 			.nullable()
 			.hidden()
 			.lazy(),
@@ -32,7 +32,11 @@ export const BuildingSchema = defineEntity({
 	},
 	uniques: [{ properties: ['source', 'externalId'] }],
 	indexes: [
-		{ name: 'idx_buildings_address_search', properties: ['addressSearch'], type: 'gin' },
+		{
+			name: 'idx_buildings_address_search',
+			expression:
+				'create index "idx_buildings_address_search" on "buildings" using gin ("address_search" gin_trgm_ops)',
+		},
 		{ name: 'idx_buildings_location', properties: ['location'], type: 'gist' },
 	],
 });

@@ -7,6 +7,8 @@ import request from 'supertest';
 import { BuildingSchema } from '../src/buildings/building.entity.js';
 import { buildingResponseSchema } from '../src/buildings/building.schemas.js';
 import { OrganizationSchema } from '../src/organizations/organization.entity.js';
+import { RATING_KEYS, ReviewSchema } from '../src/reviews/review.entity.js';
+import { UserSchema } from '../src/users/user.entity.js';
 import { createTestApp } from './create-app.js';
 
 describe('Buildings (e2e)', () => {
@@ -59,8 +61,53 @@ describe('Buildings (e2e)', () => {
 			postalCode: '00-120',
 			location: { lat: 52.2319, lng: 21.0024 },
 			developer: { id: developer.id, name: 'Example Dev' },
+			scores: {
+				reviewCount: 0,
+				overall: null,
+				ratings: Object.fromEntries(RATING_KEYS.map((key) => [key, null])),
+			},
 		});
 		expect(buildingResponseSchema.safeParse(res.body).success).toBe(true);
+	});
+
+	it('scores are averages of published reviews; overall is the average of the categories', async () => {
+		const row = em.create(BuildingSchema, building());
+		const other = em.create(BuildingSchema, building());
+		const review = (ratings: object, rest: object = {}) =>
+			em.create(ReviewSchema, {
+				user: em.create(UserSchema, {
+					email: `user-${randomUUID()}@example.com`,
+					passwordHash: 'x',
+				}),
+				building: row,
+				residentType: 'tenant',
+				livedFrom: '2021-03-01',
+				floor: 1,
+				position: [],
+				...ratings,
+				...rest,
+			});
+		review({ noiseOutside: 5, comfort: 2 });
+		review({ noiseOutside: 4 });
+		review({ noiseOutside: 4 });
+		review({ comfort: 1, parking: 1 }, { status: 'held' });
+		review({ comfort: 1, parking: 1 }, { status: 'removed' });
+		review({ comfort: 1, parking: 1 }, { building: other });
+		await em.flush();
+
+		const res = await http().get(`/api/buildings/${row.id}`).expect(200);
+
+		expect(buildingResponseSchema.parse(res.body)).toEqual(res.body);
+		expect(res.body.scores).toMatchObject({
+			reviewCount: 3,
+			// (4.333… + 2) / 2
+			overall: 3.2,
+			ratings: {
+				noiseOutside: { average: 4.3, count: 3 },
+				comfort: { average: 2, count: 1 },
+				parking: null,
+			},
+		});
 	});
 
 	it('returns null for what is unknown', async () => {
@@ -92,12 +139,12 @@ describe('Buildings (e2e)', () => {
 
 		const [stored] = await em.execute(
 			`select ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng,
-				address_search @@ plainto_tsquery('simple', 'złota 44') as matches
+				address_search as search
 			from buildings where id = ?`,
 			[row.id],
 		);
 
-		expect(stored).toEqual({ lat: 52.2319, lng: 21.0024, matches: true });
+		expect(stored).toEqual({ lat: 52.2319, lng: 21.0024, search: ' zlota 44 00-120 warszawa' });
 	});
 
 	it('a loaded location is not seen as changed, and a changed one is saved', async () => {

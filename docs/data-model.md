@@ -121,13 +121,17 @@ WHERE country_code = $1
 LIMIT 1;
 ```
 
-Address search column and indexes:
+Address search column and indexes. `search_text()` lower-cases, removes accents (`unaccent`, "Złota" → "zlota") and turns punctuation into spaces, with a space before every word. So `LIKE '% zlo%'` finds words that start with "zlo", and the trigram index (`pg_trgm`) makes it fast. PostgreSQL's full-text search was dropped: it matched whole words only, with accents.
 
 ```sql
-ALTER TABLE buildings ADD COLUMN address_search tsvector
-  GENERATED ALWAYS AS (to_tsvector('simple', address)) STORED;
+CREATE FUNCTION search_text(value text) RETURNS text
+  LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+  RETURN ' ' || regexp_replace(lower(unaccent('unaccent', value)), '[\s,.;()]+', ' ', 'g');
 
-CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search);
+ALTER TABLE buildings ADD COLUMN address_search text
+  GENERATED ALWAYS AS (search_text(address)) STORED;
+
+CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search gin_trgm_ops);
 CREATE INDEX idx_buildings_country ON buildings(country_code);
 CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
 ```
@@ -139,7 +143,7 @@ Why it looks like this:
 - **Ratings are lived experience only** ([product.md](product.md#what-gets-rated)). `noise_outside` is perceived noise — it depends on `floor` and `position` (courtyard side on the 8th floor vs street side on the 1st). `transport` is experienced reliability/traffic, not stop counts.
 - **One review per user per building**, edited in place, with every previous public version in `review_revisions`.
   - Considered: one review per period lived there — more accurate (two flats in one building, coming back years later), but needs anti-spam rules. Moving there later = drop the unique constraint + add a no-overlap rule; no data loss.
-- **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later (Q14). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
+- **`resident_type`, `lived_from`, `lived_to`:** tenants and owners see a building differently; dates show how current a review is, link the review to the managing company of that time, and allow recency weighting later ([decisions/0015](decisions/0015-building-scores.md)). `lived_to` is NULL while still living there (or for owners, or a contract that just started).
 - **`status`** supports hybrid moderation ([compliance.md](compliance.md#moderation)).
 - **Limits:** floor 0–100, description up to 3,000 characters (~500 words), at least one rating. The side is optional: many people don't know it, and a guess is worse than nothing. A building needs no reviews: it stays when its last one is deleted.
 

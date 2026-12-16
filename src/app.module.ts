@@ -11,6 +11,7 @@ import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
+import { SearchModule } from './search/search.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { UsersModule } from './users/users.module.js';
 		AuthModule,
 		BuildingsModule,
 		ReviewsModule,
+		SearchModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],

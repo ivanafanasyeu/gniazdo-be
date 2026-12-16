@@ -21,6 +21,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0012](0012-geocoder.md)                | Photon as the geocoder; our own server in production                        | accepted |
 | [0013](0013-review-holding.md)          | Hold reviews only for personal data; amends 0009                            | accepted |
 | [0014](0014-hosting.md)                 | EU VPS (OVH or Hetzner); Photon on its own VPS                              | accepted |
+| [0015](0015-building-scores.md)         | Building scores are plain averages, calculated when read                    | accepted |
 
 ## Template
 
