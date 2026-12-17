@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -17,6 +18,7 @@ import { UsersModule } from './users/users.module.js';
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
+		ScheduleModule.forRoot(),
 		LoggerModule,
 		ErrorsModule,
 		DatabaseModule,

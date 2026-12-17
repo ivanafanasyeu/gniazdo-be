@@ -51,8 +51,15 @@
 					}
 				},
 				"responses": {
-					"204": {
-						"description": "Deleted; every session is signed out"
+					"200": {
+						"description": "A new link replaces the previous one",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccountDeletion"
+								}
+							}
+						}
 					},
 					"400": {
 						"description": "VALIDATION_FAILED",
@@ -85,7 +92,7 @@
 						}
 					}
 				},
-				"summary": "Delete the account and everything linked to it, immediately",
+				"summary": "Email a link that deletes the account; an unverified account is deleted at once",
 				"tags": [
 					"users"
 				],
@@ -461,6 +468,44 @@
 					{
 						"session": []
 					}
+				]
+			}
+		},
+		"/api/me/confirm-deletion": {
+			"post": {
+				"operationId": "confirmDeletion",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ConfirmDeletionRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Deleted; every session is signed out"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED or INVALID_TOKEN (unknown, used or expired)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Delete the account and everything linked to it, with the token from the link",
+				"tags": [
+					"users"
 				]
 			}
 		},
@@ -1229,7 +1274,7 @@
 					},
 					"password": {
 						"type": "string",
-						"minLength": 8,
+						"minLength": 15,
 						"maxLength": 128
 					},
 					"language": {
@@ -1322,6 +1367,36 @@
 				},
 				"required": [
 					"password"
+				]
+			},
+			"AccountDeletion": {
+				"type": "object",
+				"properties": {
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"link-sent",
+							"deleted"
+						],
+						"description": "link-sent: confirm with the emailed link. deleted: the email was never verified, so the account is already gone."
+					}
+				},
+				"required": [
+					"outcome"
+				],
+				"additionalProperties": false
+			},
+			"ConfirmDeletionRequest": {
+				"type": "object",
+				"properties": {
+					"token": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					}
+				},
+				"required": [
+					"token"
 				]
 			},
 			"BuildingLookup": {

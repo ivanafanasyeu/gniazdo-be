@@ -12,6 +12,11 @@ import { Injectable } from '@nestjs/common';
 
 const DEFAULT_MAX_EMAIL_TOKENS = 100_000;
 
+/** The package's purposes plus ours: the table and its rules are the same. */
+export type StoredTokenPurpose = EmailTokenPurpose | 'account-deletion';
+
+type StoredToken<P extends StoredTokenPurpose> = Omit<EmailTokenRecord, 'purpose'> & { purpose: P };
+
 interface SessionRow {
 	id: string;
 	user_id: string;
@@ -24,7 +29,6 @@ interface SessionRow {
 
 interface EmailTokenRow {
 	id: string;
-	purpose: EmailTokenPurpose;
 	user_id: string;
 	email: string;
 	fingerprint: string | null;
@@ -50,10 +54,13 @@ function toSession(row: SessionRow): SessionRecord {
 	return record;
 }
 
-function toEmailToken(row: EmailTokenRow): EmailTokenRecord {
-	const record: EmailTokenRecord = {
+function toEmailToken<P extends StoredTokenPurpose>(
+	row: EmailTokenRow,
+	purpose: P,
+): StoredToken<P> {
+	const record: StoredToken<P> = {
 		id: row.id,
-		purpose: row.purpose,
+		purpose,
 		userId: row.user_id,
 		email: row.email,
 		createdAt: date(row.created_at),
@@ -127,7 +134,7 @@ export class PostgresAuthStore implements SessionStore, EmailTokenStore {
 		await this.all('delete from sessions where user_id = ?', [userId]);
 	}
 
-	async saveEmailToken(record: EmailTokenRecord): Promise<void> {
+	async saveEmailToken(record: StoredToken<StoredTokenPurpose>): Promise<void> {
 		await this.all(
 			`insert into email_tokens (id, purpose, user_id, email, fingerprint, created_at, expires_at)
 			 values (?, ?, ?, ?, ?, ?, ?)`,
@@ -151,18 +158,18 @@ export class PostgresAuthStore implements SessionStore, EmailTokenStore {
 		);
 	}
 
-	async consumeEmailToken(
+	async consumeEmailToken<P extends StoredTokenPurpose>(
 		id: string,
-		purpose: EmailTokenPurpose,
-	): Promise<EmailTokenRecord | undefined> {
+		purpose: P,
+	): Promise<StoredToken<P> | undefined> {
 		const [row] = await this.all<EmailTokenRow>(
 			'delete from email_tokens where id = ? and purpose = ? returning *',
 			[id, purpose],
 		);
-		return row ? toEmailToken(row) : undefined;
+		return row ? toEmailToken(row, purpose) : undefined;
 	}
 
-	async deleteUserEmailTokens(userId: string, purpose: EmailTokenPurpose): Promise<void> {
+	async deleteUserEmailTokens(userId: string, purpose: StoredTokenPurpose): Promise<void> {
 		await this.all('delete from email_tokens where user_id = ? and purpose = ?', [userId, purpose]);
 	}
 }

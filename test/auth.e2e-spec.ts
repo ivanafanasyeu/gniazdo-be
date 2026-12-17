@@ -36,11 +36,11 @@ describe('Auth (e2e)', () => {
 		return sid!.split(';')[0];
 	}
 
-	function tokenFromLastMail(email: string): string {
+	function tokenFromLastMail(email: string, path = '/verify-email'): string {
 		const mail = mailer.lastTo(email);
 		expect(mail, `mail to ${email}`).toBeDefined();
 		const url = new URL(/https?:\/\/\S+/.exec(mail!.text)![0]);
-		expect(url.origin + url.pathname).toBe('http://localhost:4321/verify-email');
+		expect(url.origin + url.pathname).toBe(`http://localhost:4321${path}`);
 		return url.searchParams.get('token')!;
 	}
 
@@ -199,26 +199,103 @@ describe('Auth (e2e)', () => {
 		await http().get('/api/me').set('Cookie', bob.cookie).expect(200);
 	});
 
-	it('DELETE /api/me needs the password, then removes the user, sessions and tokens', async () => {
-		const { email, cookie, user } = await signUp();
+	describe('account deletion', () => {
+		async function signUpVerified() {
+			const account = await signUp();
+			const token = tokenFromLastMail(account.email);
+			await http().post('/api/auth/verify-email').send({ token }).expect(204);
+			return account;
+		}
 
-		const wrong = await http()
-			.delete('/api/me')
-			.set('Cookie', cookie)
-			.send({ password: 'wrong-password' })
-			.expect(403);
-		expect(wrong.body.code).toBe('INVALID_PASSWORD');
+		const requestDeletion = (cookie: string, password = PASSWORD) =>
+			http().delete('/api/me').set('Cookie', cookie).send({ password });
 
-		await http().delete('/api/me').set('Cookie', cookie).send({ password: PASSWORD }).expect(204);
-		await http().get('/api/me').set('Cookie', cookie).expect(401);
-		await http().post('/api/auth/sign-in').send({ email, password: PASSWORD }).expect(401);
+		const confirm = (token: string) => http().post('/api/me/confirm-deletion').send({ token });
 
-		const conn = em.getConnection();
-		const count = async (table: string) =>
-			(
-				await conn.execute(`select count(*)::int as n from ${table} where user_id = ?`, [user.id])
-			)[0].n;
-		expect(await count('sessions')).toBe(0);
-		expect(await count('email_tokens')).toBe(0);
+		async function deletionToken({ email, cookie }: { email: string; cookie: string }) {
+			const res = await requestDeletion(cookie).expect(200);
+			expect(res.body).toEqual({ outcome: 'link-sent' });
+			return tokenFromLastMail(email, '/delete-account');
+		}
+
+		async function expectGone(userId: string) {
+			for (const [table, column] of [
+				['users', 'id'],
+				['sessions', 'user_id'],
+				['email_tokens', 'user_id'],
+			]) {
+				const [row] = await em
+					.getConnection()
+					.execute(`select count(*)::int as n from ${table} where ${column} = ?`, [userId]);
+				expect(row.n, table).toBe(0);
+			}
+		}
+
+		it('needs the password', async () => {
+			const { cookie } = await signUpVerified();
+			const res = await requestDeletion(cookie, 'wrong-password').expect(403);
+			expect(res.body.code).toBe('INVALID_PASSWORD');
+			await http().get('/api/me').set('Cookie', cookie).expect(200);
+		});
+
+		it('verified: only the emailed link deletes, from any browser and once', async () => {
+			const account = await signUpVerified();
+			const token = await deletionToken(account);
+			await http().get('/api/me').set('Cookie', account.cookie).expect(200);
+
+			await confirm(token).expect(204);
+			await http().get('/api/me').set('Cookie', account.cookie).expect(401);
+			await http()
+				.post('/api/auth/sign-in')
+				.send({ email: account.email, password: PASSWORD })
+				.expect(401);
+			await expectGone(account.user.id);
+
+			const reused = await confirm(token).expect(400);
+			expect(reused.body.code).toBe('INVALID_TOKEN');
+		});
+
+		it('unverified: the password deletes at once, without an email', async () => {
+			const { email, cookie, user } = await signUp();
+			const mails = mailer.sent.filter((m) => m.to === email).length;
+			const res = await requestDeletion(cookie).expect(200);
+			expect(res.body).toEqual({ outcome: 'deleted' });
+			expect(mailer.sent.filter((m) => m.to === email)).toHaveLength(mails);
+			await http().get('/api/me').set('Cookie', cookie).expect(401);
+			await expectGone(user.id);
+		});
+
+		it('refuses a replaced link and an expired one', async () => {
+			const account = await signUpVerified();
+			const first = await deletionToken(account);
+			const second = await deletionToken(account);
+			await confirm(first).expect(400);
+
+			await em
+				.getConnection()
+				.execute(`update email_tokens set expires_at = now() where user_id = ?`, [account.user.id]);
+			await confirm(second).expect(400);
+			await http().get('/api/me').set('Cookie', account.cookie).expect(200);
+		});
+
+		it('refuses a link sent to an address the account no longer has', async () => {
+			const account = await signUpVerified();
+			const token = await deletionToken(account);
+			await em
+				.getConnection()
+				.execute('update users set email = ? where id = ?', [newEmail(), account.user.id]);
+			await confirm(token).expect(400);
+			await http().get('/api/me').set('Cookie', account.cookie).expect(200);
+		});
+
+		it("verification and deletion links can't stand in for each other", async () => {
+			const unverified = await signUp();
+			await confirm(tokenFromLastMail(unverified.email)).expect(400);
+			await http().get('/api/me').set('Cookie', unverified.cookie).expect(200);
+
+			const token = await deletionToken(await signUpVerified());
+			await http().post('/api/auth/verify-email').send({ token }).expect(400);
+			await confirm(token).expect(204);
+		});
 	});
 });

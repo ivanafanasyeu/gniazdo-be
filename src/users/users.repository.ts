@@ -75,8 +75,18 @@ export class UsersRepository {
 		return updated > 0;
 	}
 
-	/** Sessions and email tokens go with it (ON DELETE CASCADE). */
-	async delete(id: string): Promise<boolean> {
-		return (await this.em.fork().nativeDelete(UserSchema, { id })) > 0;
+	/**
+	 * Reviews, sessions and email tokens go with it (ON DELETE CASCADE). `false` when the account is
+	 * gone or no longer has this address.
+	 */
+	async delete(id: string, email: string): Promise<boolean> {
+		return (await this.em.fork().nativeDelete(UserSchema, { id, email })) > 0;
+	}
+
+	/** One conditional delete, so an account verified at the same moment is kept. */
+	async deleteUnverifiedBefore(createdBefore: Date): Promise<number> {
+		return this.em
+			.fork()
+			.nativeDelete(UserSchema, { emailVerifiedAt: null, createdAt: { $lt: createdBefore } });
 	}
 }

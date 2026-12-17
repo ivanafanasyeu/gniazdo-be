@@ -37,14 +37,21 @@ MVP builds only the domain services and `/api`.
 Email + password, server-side sessions in an HttpOnly cookie ([decisions/0011](decisions/0011-authentication.md)). Code: `src/auth/`, `src/users/`, `src/mail/`.
 
 - Every route needs a session unless marked `@Public()`. Posting needs a verified email: `@Authenticate({ verifiedEmail: true })` (403 `email_unverified`).
-- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required).
+- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required; mails a deletion link), `POST me/confirm-deletion` (token from the link).
 
 ```
 sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {WEB_APP_URL}/verify-email?token=…
                                                                   ↓ user opens it; the page POSTs the token
                                          POST /api/auth/verify-email ─▶ users.email_verified_at = now()
+
+DELETE /api/me + password ─┬─ verified ───▶ email with {WEB_APP_URL}/delete-account?token=… (1 h)
+                           │                         ↓ user confirms on the page; it POSTs the token
+                           │                POST /api/me/confirm-deletion ─▶ users row deleted, the rest cascades
+                           └─ unverified ─▶ deleted at once
 ```
 
+- **Unverified accounts** are deleted 7 days after sign-up by an hourly job (`src/users/unverified-accounts.cleanup.ts`, `@nestjs/schedule`). It is one conditional `DELETE`, so it can run on several instances at once. Why: [decisions/0016](decisions/0016-account-deletion-and-passwords.md).
+- **New passwords:** 15–128 characters of any kind, checked only when a password is chosen.
 - **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.
 - **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted (Q15).
 
