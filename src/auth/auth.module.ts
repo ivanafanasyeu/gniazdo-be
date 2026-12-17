@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { MailModule } from '../mail/mail.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountController } from './account.controller.js';
 import { AuthEventsLogger } from './auth-events.logger.js';
 import { AuthController } from './auth.controller.js';
@@ -49,6 +50,7 @@ import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 		PostgresAuthStore,
 		SessionAuth,
 		CredentialsService,
+		AccountDeletionService,
 		EmailVerification,
 		AuthEventsLogger,
 	],

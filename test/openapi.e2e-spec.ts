@@ -54,6 +54,8 @@ describe('OpenAPI (e2e)', () => {
 		expect(security['POST /api/auth/sign-in']).toEqual([{}]);
 		expect(security['POST /api/auth/sign-up']).toEqual([{}]);
 		expect(security['POST /api/auth/verify-email']).toEqual([{}]);
+		expect(security['POST /api/me/confirm-deletion']).toEqual([{}]);
+		expect(security['DELETE /api/me']).toEqual([{ session: [] }]);
 		expect(security['GET /api/reviews/{id}']).toEqual([{ session: [] }, {}]);
 		expect(security['POST /api/reviews']).toEqual([{ session: [] }]);
 		expect(security['GET /api/me']).toEqual([{ session: [] }]);

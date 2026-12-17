@@ -7,11 +7,18 @@ export const emailSchema = z
 	.pipe(z.email().max(254))
 	.meta({ format: 'email' });
 
+/** For choosing a password only: sign-in must keep accepting ones set under older rules. */
+export const newPasswordSchema = z
+	.string()
+	// Code points, as in JSON Schema and NIST SP 800-63B; Zod's min() and max() count UTF-16 units.
+	.refine((v) => [...v].length >= 15, 'Needs at least 15 characters')
+	.refine((v) => [...v].length <= 128, 'Must be at most 128 characters')
+	.meta({ minLength: 15, maxLength: 128 });
+
 export const signUpSchema = z
 	.object({
 		email: emailSchema,
-		// Length rules at sign-up only, so passwords set under older rules still sign in.
-		password: z.string().min(8).max(128),
+		password: newPasswordSchema,
 		language: z
 			.string()
 			.regex(/^[a-z]{2}(-[A-Z]{2})?$/)
@@ -37,3 +44,18 @@ export const passwordConfirmationSchema = z
 	.object({ password: z.string().min(1).max(1024) })
 	.meta({ id: 'PasswordConfirmationRequest' });
 export type PasswordConfirmation = z.infer<typeof passwordConfirmationSchema>;
+
+export const accountDeletionSchema = z
+	.object({
+		outcome: z.enum(['link-sent', 'deleted']).meta({
+			description:
+				'link-sent: confirm with the emailed link. deleted: the email was never verified, so the account is already gone.',
+		}),
+	})
+	.meta({ id: 'AccountDeletion' });
+export type AccountDeletion = z.infer<typeof accountDeletionSchema>;
+
+export const confirmDeletionSchema = z
+	.object({ token: z.string().min(1).max(512) })
+	.meta({ id: 'ConfirmDeletionRequest' });
+export type ConfirmDeletion = z.infer<typeof confirmDeletionSchema>;

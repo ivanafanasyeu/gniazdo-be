@@ -6,6 +6,8 @@ import request from 'supertest';
 
 import { BuildingSchema } from '../src/buildings/building.entity.js';
 import { GeocodingProvider } from '../src/geocoding/geocoding-provider.js';
+import type { InMemoryMailer } from '../src/mail/in-memory.mailer.js';
+import { Mailer } from '../src/mail/mailer.js';
 import { ReviewRevisionSchema, ReviewSchema } from '../src/reviews/review.entity.js';
 import { reviewPageSchema, reviewResponseSchema } from '../src/reviews/review.schemas.js';
 import { UserSchema } from '../src/users/user.entity.js';
@@ -541,7 +543,10 @@ describe('Reviews (e2e)', () => {
 			.delete('/api/me')
 			.set('Cookie', user.cookie)
 			.send({ password: 'correct horse battery' })
-			.expect(204);
+			.expect(200);
+		const mailer = app.get(Mailer) as InMemoryMailer;
+		const token = /token=([\w-]+)/.exec(mailer.lastTo(user.email)!.text)![1];
+		await http().post('/api/me/confirm-deletion').send({ token }).expect(204);
 		await http().get(`/api/reviews/${body.id}`).expect(404);
 		await http().get(`/api/buildings/${body.buildingId}`).expect(200);
 	});
