@@ -37,7 +37,7 @@ MVP builds only the domain services and `/api`.
 Email + password, server-side sessions in an HttpOnly cookie ([decisions/0011](decisions/0011-authentication.md)). Code: `src/auth/`, `src/users/`, `src/mail/`.
 
 - Every route needs a session unless marked `@Public()`. Posting needs a verified email: `@Authenticate({ verifiedEmail: true })` (403 `email_unverified`).
-- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required; mails a deletion link), `POST me/confirm-deletion` (token from the link).
+- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `POST auth/forgot-password` (mails a reset link), `POST auth/reset-password` (token from the link and the new password), `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required; mails a deletion link), `POST me/confirm-deletion` (token from the link).
 
 ```
 sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {WEB_APP_URL}/verify-email?token=…
@@ -48,9 +48,14 @@ DELETE /api/me + password ─┬─ verified ───▶ email with {WEB_APP_UR
                            │                         ↓ user confirms on the page; it POSTs the token
                            │                POST /api/me/confirm-deletion ─▶ users row deleted, the rest cascades
                            └─ unverified ─▶ deleted at once
+
+POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email with {WEB_APP_URL}/reset-password?token=… (1 h)
+                                                         ↓ user types a new password; the page POSTs it with the token
+                                  POST /api/auth/reset-password ─▶ new hash, every session ended, email verified
 ```
 
 - **Unverified accounts** are deleted 7 days after sign-up by an hourly job (`src/users/unverified-accounts.cleanup.ts`, `@nestjs/schedule`). It is one conditional `DELETE`, so it can run on several instances at once. Why: [decisions/0016](decisions/0016-account-deletion-and-passwords.md).
+- **Password reset:** the account lookup and the email happen after the answer, so neither the answer nor its timing reveals who has an account. A new request doesn't cancel earlier links, or a stranger could keep breaking the owner's. A reset cancels the other reset links and any pending account deletion link (whoever knew the old password may have asked for it), and verifies the email, because the link proved the mailbox. It doesn't sign in.
 - **New passwords:** 15–128 characters of any kind, checked only when a password is chosen.
 - **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.
 - **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted (Q15).
@@ -59,7 +64,7 @@ DELETE /api/me + password ─┬─ verified ───▶ email with {WEB_APP_UR
 
 - **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponse`).
 - **Request id** on every response (`X-Request-Id`, also `requestId` in error bodies). An incoming `X-Request-Id` is reused only if it is a UUID.
-- **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
+- **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified, password reset) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
 - **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).
 
 ## Geocoding

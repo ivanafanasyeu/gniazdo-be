@@ -52,6 +52,13 @@ describe('Auth (e2e)', () => {
 		return { email, cookie: cookieOf(res), user: res.body };
 	}
 
+	async function signUpVerified() {
+		const account = await signUp();
+		const token = tokenFromLastMail(account.email);
+		await http().post('/api/auth/verify-email').send({ token }).expect(204);
+		return account;
+	}
+
 	beforeAll(async () => {
 		app = await createTestApp({ controllers: [VerifiedOnlyController] });
 		mailer = app.get(Mailer) as InMemoryMailer;
@@ -200,13 +207,6 @@ describe('Auth (e2e)', () => {
 	});
 
 	describe('account deletion', () => {
-		async function signUpVerified() {
-			const account = await signUp();
-			const token = tokenFromLastMail(account.email);
-			await http().post('/api/auth/verify-email').send({ token }).expect(204);
-			return account;
-		}
-
 		const requestDeletion = (cookie: string, password = PASSWORD) =>
 			http().delete('/api/me').set('Cookie', cookie).send({ password });
 
@@ -296,6 +296,124 @@ describe('Auth (e2e)', () => {
 			const token = await deletionToken(await signUpVerified());
 			await http().post('/api/auth/verify-email').send({ token }).expect(400);
 			await confirm(token).expect(204);
+		});
+	});
+
+	describe('password reset', () => {
+		const NEW_PASSWORD = 'a brand new passphrase';
+
+		const forgot = (email: string) => http().post('/api/auth/forgot-password').send({ email });
+
+		const reset = (token: string, password = NEW_PASSWORD) =>
+			http().post('/api/auth/reset-password').send({ token, password });
+
+		const signIn = (email: string, password: string) =>
+			http().post('/api/auth/sign-in').send({ email, password });
+
+		const mailsTo = (email: string) => mailer.sent.filter((m) => m.to === email).length;
+
+		/** The mail goes out after the answer. */
+		async function resetToken(email: string, typed = email) {
+			const before = mailsTo(email);
+			await forgot(typed).expect(204);
+			await vi.waitFor(() => expect(mailsTo(email)).toBe(before + 1));
+			return tokenFromLastMail(email, '/reset-password');
+		}
+
+		async function expectRefused(token: string) {
+			const res = await reset(token).expect(400);
+			expect(res.body.code).toBe('INVALID_TOKEN');
+		}
+
+		it('sets the new password, signs out every session and works once', async () => {
+			const { email, cookie } = await signUpVerified();
+			const token = await resetToken(email, ` ${email.toUpperCase()} `);
+			await http().get('/api/me').set('Cookie', cookie).expect(200);
+
+			const res = await reset(token).expect(204);
+			expect(res.headers['set-cookie']).toBeUndefined();
+			await http().get('/api/me').set('Cookie', cookie).expect(401);
+			await signIn(email, PASSWORD).expect(401);
+			await signIn(email, NEW_PASSWORD).expect(200);
+
+			await expectRefused(token);
+		});
+
+		it('answers an unknown address the same way and sends nothing', async () => {
+			const unknown = newEmail();
+			const { email } = await signUp();
+			const res = await forgot(unknown).expect(204);
+			expect(res.text).toBe('');
+			// Requested later, so once it arrives the unknown one has been handled.
+			await resetToken(email);
+			expect(mailsTo(unknown)).toBe(0);
+		});
+
+		it('a refused password leaves the link working', async () => {
+			const { email } = await signUpVerified();
+			const token = await resetToken(email);
+			const res = await reset(token, 'too short').expect(400);
+			expect(res.body.code).toBe('VALIDATION_FAILED');
+			await reset(token).expect(204);
+		});
+
+		it('a new request keeps earlier links; a reset cancels the others', async () => {
+			const { email } = await signUpVerified();
+			const first = await resetToken(email);
+			const second = await resetToken(email);
+			await reset(first).expect(204);
+			await expectRefused(second);
+		});
+
+		it('refuses an expired link', async () => {
+			const { email, user } = await signUpVerified();
+			const token = await resetToken(email);
+			await em
+				.getConnection()
+				.execute('update email_tokens set expires_at = now() where user_id = ?', [user.id]);
+			await expectRefused(token);
+			await signIn(email, PASSWORD).expect(200);
+		});
+
+		it('refuses a link sent to an address the account no longer has', async () => {
+			const { email, user } = await signUpVerified();
+			const token = await resetToken(email);
+			const changed = newEmail();
+			await em
+				.getConnection()
+				.execute('update users set email = ? where id = ?', [changed, user.id]);
+			await expectRefused(token);
+			await signIn(changed, PASSWORD).expect(200);
+		});
+
+		it('cancels a pending account deletion', async () => {
+			const { email, cookie } = await signUpVerified();
+			await http().delete('/api/me').set('Cookie', cookie).send({ password: PASSWORD }).expect(200);
+			const deletion = tokenFromLastMail(email, '/delete-account');
+			await reset(await resetToken(email)).expect(204);
+			await http().post('/api/me/confirm-deletion').send({ token: deletion }).expect(400);
+			await signIn(email, NEW_PASSWORD).expect(200);
+		});
+
+		it('verifies the email: the link proved the mailbox', async () => {
+			const { email } = await signUp();
+			await reset(await resetToken(email)).expect(204);
+			const res = await signIn(email, NEW_PASSWORD).expect(200);
+			expect(res.body.emailVerified).toBe(true);
+		});
+
+		it("links for other purposes can't stand in for a reset link, or the reverse", async () => {
+			const { email, cookie } = await signUp();
+			const verification = tokenFromLastMail(email);
+			await expectRefused(verification);
+			const token = await resetToken(email);
+			await http().post('/api/auth/verify-email').send({ token }).expect(400);
+			await http().post('/api/me/confirm-deletion').send({ token }).expect(400);
+
+			await http().post('/api/auth/verify-email').send({ token: verification }).expect(204);
+			await http().delete('/api/me').set('Cookie', cookie).send({ password: PASSWORD }).expect(200);
+			await expectRefused(tokenFromLastMail(email, '/delete-account'));
+			await reset(token).expect(204);
 		});
 	});
 });

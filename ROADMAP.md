@@ -4,7 +4,7 @@
 
 # Optimisation (based on metrics)
 
-- rate limiting (sign-in, sign-up, verification resend and account deletion can't wait: before go-live, docs/compliance.md; notes in TODO.md, G13)
+- rate limiting (sign-in, sign-up, verification resend, forgot password and account deletion can't wait: before go-live, docs/compliance.md; notes in TODO.md, G13)
 - cache
 
 # Later (post-MVP)

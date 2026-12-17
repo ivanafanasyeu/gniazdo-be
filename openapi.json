@@ -341,6 +341,82 @@
 				]
 			}
 		},
+		"/api/auth/forgot-password": {
+			"post": {
+				"operationId": "forgotPassword",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ForgotPasswordRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Same answer whether or not the address has an account; a link is sent if it does"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Email a link for choosing a new password",
+				"tags": [
+					"auth"
+				]
+			}
+		},
+		"/api/auth/reset-password": {
+			"post": {
+				"operationId": "resetPassword",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ResetPasswordRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"204": {
+						"description": "Password changed; every session is signed out and the email counts as verified"
+					},
+					"400": {
+						"description": "VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Set a new password with the token from the link",
+				"tags": [
+					"auth"
+				]
+			}
+		},
 		"/api/auth/sessions": {
 			"get": {
 				"operationId": "listSessions",
@@ -1316,6 +1392,37 @@
 				},
 				"required": [
 					"token"
+				]
+			},
+			"ForgotPasswordRequest": {
+				"type": "object",
+				"properties": {
+					"email": {
+						"format": "email",
+						"type": "string"
+					}
+				},
+				"required": [
+					"email"
+				]
+			},
+			"ResetPasswordRequest": {
+				"type": "object",
+				"properties": {
+					"token": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"password": {
+						"type": "string",
+						"minLength": 15,
+						"maxLength": 128
+					}
+				},
+				"required": [
+					"token",
+					"password"
 				]
 			},
 			"Session": {

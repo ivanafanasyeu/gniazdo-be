@@ -40,7 +40,7 @@ CREATE INDEX ON sessions(expires_at);
 
 ## email_tokens
 
-Pending email verification and account deletion links (later password reset). Only the token's SHA-256 is stored; the token exists only in the email. A token works once (`DELETE … RETURNING`) and only for the address it was sent to. Expired rows are deleted as new ones are saved, and the table is capped.
+Pending email verification, account deletion and password reset links. Only the token's SHA-256 is stored; the token exists only in the email. A token works once (`DELETE … RETURNING`) and only for the address it was sent to. Expired rows are deleted as new ones are saved, and the table is capped.
 
 ```sql
 CREATE TABLE "email_tokens" (
@@ -50,7 +50,7 @@ CREATE TABLE "email_tokens" (
   "email" text NOT NULL,                   -- the address the link was sent to
   "fingerprint" text,                      -- password resets: invalidated by a password change
   "created_at" timestamptz NOT NULL,
-  "expires_at" timestamptz NOT NULL        -- verification: 24 h, account deletion: 1 h
+  "expires_at" timestamptz NOT NULL        -- verification: 24 h, account deletion and password reset: 1 h
 );
 CREATE INDEX ON email_tokens(user_id, purpose);
 CREATE INDEX ON email_tokens(expires_at);

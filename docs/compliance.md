@@ -50,6 +50,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
 - We store: email, scrypt password hash, language, when the email was verified; per session the token's hash, timestamps and the browser's user agent (no IP); pending email links as hashes. Details: [data-model.md](data-model.md#users), [decisions/0011](decisions/0011-authentication.md).
 - Account deletion asks for the password, then for a click on an emailed link (1 hour, single use), then deletes the user and everything linked, immediately. An unverified account needs only the password, because the link may never arrive. Why: [decisions/0016](decisions/0016-account-deletion-and-passwords.md).
+- Password reset: a link to the account's address (1 hour, single use). The answer is the same for an address without an account, and nothing is sent to it. Details: [architecture.md](architecture.md#authentication).
 
 ## Logs
 
@@ -68,7 +69,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Contact point, also for users who can't delete their account because they lost access to their mailbox
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
-- [ ] Rate limiting on sign-in, sign-up, verification resend, account deletion and posting reviews
+- [ ] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews
 - [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
 - [ ] VPS provider chosen, EU data centre, DPA signed (Q23)
 - [ ] Database backups: encrypted, stored off the VPS, restore tested

@@ -13,6 +13,7 @@ import { AuthEventsLogger } from './auth-events.logger.js';
 import { AuthController } from './auth.controller.js';
 import { CredentialsService } from './credentials.service.js';
 import { EmailVerification } from './email-verification.handler.js';
+import { PasswordReset } from './password-reset.handler.js';
 import { SessionAuth } from './session-auth.provider.js';
 import { SessionsController } from './sessions.controller.js';
 import { EmailTokenSchema, SessionSchema } from './storage/auth-storage.entities.js';
@@ -38,6 +39,7 @@ import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 						},
 					},
 					emailVerification: { url: new URL('/verify-email', webApp).href, ttl: '24h' },
+					passwordReset: { url: new URL('/reset-password', webApp).href, ttl: '1h' },
 				};
 			},
 		}),
@@ -52,6 +54,7 @@ import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 		CredentialsService,
 		AccountDeletionService,
 		EmailVerification,
+		PasswordReset,
 		AuthEventsLogger,
 	],
 })

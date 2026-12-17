@@ -1,4 +1,9 @@
-import { CurrentUser, EmailVerificationService, SignInService } from '@nestjs/authentication';
+import {
+	CurrentUser,
+	EmailVerificationService,
+	PasswordResetService,
+	SignInService,
+} from '@nestjs/authentication';
 import {
 	BadRequestException,
 	Body,
@@ -20,6 +25,10 @@ import type { ErrorPayload } from '../errors/error-response.js';
 import type { User } from '../users/user.js';
 import { toUserResponse, type UserResponse, userResponseSchema } from '../users/user.schemas.js';
 import {
+	type ForgotPassword,
+	forgotPasswordSchema,
+	type ResetPassword,
+	resetPasswordSchema,
 	type SignIn,
 	signInSchema,
 	type SignUp,
@@ -30,6 +39,14 @@ import {
 import { CredentialsService } from './credentials.service.js';
 import { Public } from './public.decorator.js';
 
+function invalidToken(): BadRequestException {
+	const payload: ErrorPayload = {
+		message: 'The link is invalid, used or expired',
+		code: 'INVALID_TOKEN',
+	};
+	return new BadRequestException(payload);
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -37,6 +54,7 @@ export class AuthController {
 		private readonly credentials: CredentialsService,
 		private readonly signInService: SignInService,
 		private readonly emailVerification: EmailVerificationService,
+		private readonly passwordReset: PasswordResetService,
 	) {}
 
 	@Public()
@@ -98,14 +116,7 @@ export class AuthController {
 	@ApiNoContentResponse({ description: 'Verified' })
 	@ApiErrorResponses({ 400: 'VALIDATION_FAILED or INVALID_TOKEN (unknown, used or expired)' })
 	async verifyEmail(@Body({ schema: verifyEmailSchema }) body: VerifyEmail): Promise<void> {
-		const verified = await this.emailVerification.verify(body.token);
-		if (!verified) {
-			const payload: ErrorPayload = {
-				message: 'The link is invalid, used or expired',
-				code: 'INVALID_TOKEN',
-			};
-			throw new BadRequestException(payload);
-		}
+		if (!(await this.emailVerification.verify(body.token))) throw invalidToken();
 	}
 
 	@Post('verify-email/resend')
@@ -122,5 +133,32 @@ export class AuthController {
 			throw new BadRequestException(payload);
 		}
 		await this.emailVerification.send(user);
+	}
+
+	@Public()
+	@Post('forgot-password')
+	@HttpCode(204)
+	@ApiOperation({ summary: 'Email a link for choosing a new password' })
+	@ApiNoContentResponse({
+		description: 'Same answer whether or not the address has an account; a link is sent if it does',
+	})
+	@ApiErrorResponses({ 400: 'VALIDATION_FAILED' })
+	forgotPassword(@Body({ schema: forgotPasswordSchema }) body: ForgotPassword): void {
+		// Not awaitable on purpose: the lookup runs after the answer, so timing reveals nothing.
+		this.passwordReset.request(body.email);
+	}
+
+	@Public()
+	@Post('reset-password')
+	@HttpCode(204)
+	@ApiOperation({ summary: 'Set a new password with the token from the link' })
+	@ApiNoContentResponse({
+		description: 'Password changed; every session is signed out and the email counts as verified',
+	})
+	@ApiErrorResponses({
+		400: 'VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)',
+	})
+	async resetPassword(@Body({ schema: resetPasswordSchema }) body: ResetPassword): Promise<void> {
+		if (!(await this.passwordReset.reset(body.token, body.password))) throw invalidToken();
 	}
 }

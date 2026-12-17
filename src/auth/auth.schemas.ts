@@ -40,6 +40,16 @@ export const verifyEmailSchema = z
 	.meta({ id: 'VerifyEmailRequest' });
 export type VerifyEmail = z.infer<typeof verifyEmailSchema>;
 
+export const forgotPasswordSchema = z
+	.object({ email: emailSchema })
+	.meta({ id: 'ForgotPasswordRequest' });
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+	.object({ token: z.string().min(1).max(512), password: newPasswordSchema })
+	.meta({ id: 'ResetPasswordRequest' });
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;
+
 export const passwordConfirmationSchema = z
 	.object({ password: z.string().min(1).max(1024) })
 	.meta({ id: 'PasswordConfirmationRequest' });

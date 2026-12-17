@@ -47,7 +47,7 @@ Where production logs go and how long they are kept. Starting point: Docker coll
 
 ## 21. Email provider
 
-Sends verification (later password reset) emails through the `Mailer` interface ([architecture.md](architecture.md#authentication)). Until the first deploy everything goes to Mailpit locally. Leaning Resend; also consider Postmark, Amazon SES (EU region), Brevo. Checklist: DPA and EU data processing, deliverability for Polish mailboxes, SPF/DKIM/DMARC setup on our domain, free tier vs expected volume.
+Sends verification, password reset and account deletion emails through the `Mailer` interface ([architecture.md](architecture.md#authentication)). Until the first deploy everything goes to Mailpit locally. Leaning Resend; also consider Postmark, Amazon SES (EU region), Brevo. Checklist: DPA and EU data processing, deliverability for Polish mailboxes, SPF/DKIM/DMARC setup on our domain, free tier vs expected volume.
 
 ## 22. Bursts of reviews
 

@@ -78,7 +78,8 @@ export class AccountDeletionService {
 				`This can't be undone. The link works once and expires on ${expiresAt.toUTCString()}.`,
 				'',
 				'If you did not ask for this, do not open the link: your account stays as it is.',
-				'Someone knows your password, so sign out every device in your account settings.',
+				'Someone knows your password, so reset it with "Forgot password?" on the sign-in page.',
+				'That also signs out every device and cancels this link.',
 			].join('\n'),
 		});
 	}
