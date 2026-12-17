@@ -2,7 +2,7 @@
 
 > **Status:** a portfolio project, designed and built as if for production. The docs describe the intended product, architecture, hosting and compliance setup. They are a plan, not a description of a live service, and they may change. Nothing here is legal advice.
 
-Backend of **gniazdo** — a review platform for apartment buildings. People rate what it is like to live in a building (noise isolation, temperature, neighbours, managing company…) to help others before buying or renting. Poland first, EU shortly after.
+Backend of **gniazdo** — a review platform for apartment buildings. People rate what it is like to live in a building (noise isolation, temperature, neighbours, managing company…) to help others before buying or renting. Poland in development, several EU countries at launch.
 
 Stack: NestJS · PostgreSQL + PostGIS · MikroORM.
 

@@ -13,7 +13,7 @@ Help people understand a building and its area better before buying or renting a
 - **Individuals (primary):** people looking to buy or rent.
 - **Businesses (post-MVP):** listing sites (olx, otodom, etc.) and developers, via a public API and MCP.
 
-Scope: Poland at launch, EU about a month later, worldwide much later.
+Scope: Poland in development. Several EU countries at launch (probably Poland, Germany, Spain and Portugal; not decided yet), more of the EU later, worldwide much later.
 
 ## What gets rated
 

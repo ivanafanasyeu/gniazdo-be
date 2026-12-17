@@ -8,6 +8,7 @@ Related: [product.md](product.md) · [data-model.md](data-model.md) · [complian
 - **gniazdo-be** — NestJS API, modular monolith.
 - **PostgreSQL + PostGIS** — main store (`geography` type for building location).
 - **Geocoder** — OSM-based address autocomplete behind a `GeocodingProvider` interface (see below).
+- **Map** — MapLibre in the browser draws an OSM-based map file that we host; reviewed buildings come from the API ([Map](#map)).
 - **Hosting** — EU VPS (OVH or Hetzner): one for the app and database, one for Photon ([Deployment](#deployment)).
 - **Post-MVP:** ID verification provider (Q17), object storage + job queue for residence documents, B2B clients via public API / MCP.
 
@@ -84,6 +85,17 @@ Why not the others:
 - **Public Nominatim** — usage policy forbids autocomplete, 1 req/s.
 - **Google Places** — terms require a Google map and restrict storage; expensive; against the no-Google preference.
 - **PRG (Polish official address points)** — great for Poland, but doesn't cover the EU.
+
+## Map
+
+The frontend's map page: MapLibre GL JS in the browser draws a Protomaps file (PMTiles, OpenStreetMap data) that we host ([decisions/0017](decisions/0017-map.md)). Same data source as Photon, separate copy: Photon's can't draw a map. Update both on the same schedule.
+
+| Environment | Map file                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production  | The supported countries, cut to their borders, in S3-compatible object storage from the VPS provider, served through the app VPS's reverse proxy (range requests). Visitors reach only our domain |
+| Development | Poland, a local file outside the image and git                                                                                                                                                    |
+
+Reviewed buildings come from the API and are drawn over the map. Planned endpoints (frontend G5): cities of a country, and buildings in a map area, limited and grouped when zoomed out. The visitor's exact position stays in the browser: the API gets only the visible area.
 
 ## Address search and building lookup
 
@@ -180,6 +192,7 @@ Photon VPS:                                            Photon (OSM extract), not
 
 - The app VPS runs `docker-compose.yml`'s services: `db` → `migrate` → `app` (migrations as a release step, never on boot).
 - Photon gets its own server: much more RAM and disk than the API, its own update schedule, and re-indexing can't slow the API. `PHOTON_URL` is its private address.
+- The map file sits in object storage from the same provider and is served by the app VPS's reverse proxy ([Map](#map)).
 - Production secrets live only on the app VPS, in a root-owned env file passed with `docker compose --env-file` ([SECURITY.md](../SECURITY.md)).
 - Backups of the database are encrypted and stored off the VPS. Logs: Q20. Domain setup: Q15. Mail provider: Q21.
 

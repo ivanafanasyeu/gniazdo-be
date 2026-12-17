@@ -55,4 +55,4 @@ Whether to hold or flag reviews when one building suddenly gets many (a campaign
 
 ## 23. VPS provider
 
-OVH or Hetzner, for both the app VPS and the Photon VPS ([decisions/0014](decisions/0014-hosting.md)). Compare: price per GB of RAM and disk (Photon needs the most; size to measure for a Poland, then EU, extract), data centre in the EU (ideally close to Poland), private networking between the two servers, snapshots and backup storage, DPA terms.
+OVH or Hetzner, for both the app VPS and the Photon VPS ([decisions/0014](decisions/0014-hosting.md)). Compare: price per GB of RAM and disk (Photon needs the most; size to measure for the launch countries), S3-compatible object storage for the map file ([decisions/0017](decisions/0017-map.md); Poland alone is 4.1 GB), data centre in the EU (ideally close to Poland), private networking between the two servers, snapshots and backup storage, DPA terms.

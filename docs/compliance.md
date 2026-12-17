@@ -64,13 +64,14 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Statement of reasons sent to authors
 - [ ] Automatic holding of suspicious reviews
 - [ ] `/documents`: T&C with moderation rules and review content rules
-- [ ] `/documents`: privacy policy (incl. deletion behaviour)
+- [ ] `/documents`: privacy policy (incl. deletion behaviour, and that the map's use of the visitor's location stays in the browser)
 - [ ] `/documents`: review verification policy
 - [ ] Contact point, also for users who can't delete their account because they lost access to their mailbox
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
 - [ ] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews
 - [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
+- [ ] Map file of the launch countries in object storage, served through our domain, OpenStreetMap attribution on the map ([decisions/0017](decisions/0017-map.md))
 - [ ] VPS provider chosen, EU data centre, DPA signed (Q23)
 - [ ] Database backups: encrypted, stored off the VPS, restore tested
 - [ ] Production secrets only on the app VPS, none in the repo ([SECURITY.md](../SECURITY.md))
