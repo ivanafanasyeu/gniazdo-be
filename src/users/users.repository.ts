@@ -82,4 +82,11 @@ export class UsersRepository {
 	async delete(id: string, email: string): Promise<boolean> {
 		return (await this.em.fork().nativeDelete(UserSchema, { id, email })) > 0;
 	}
+
+	/** One conditional delete, so an account verified at the same moment is kept. */
+	async deleteUnverifiedBefore(createdBefore: Date): Promise<number> {
+		return this.em
+			.fork()
+			.nativeDelete(UserSchema, { emailVerifiedAt: null, createdAt: { $lt: createdBefore } });
+	}
 }

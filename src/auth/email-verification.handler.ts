@@ -6,6 +6,7 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { Mailer } from '../mail/mailer.js';
+import { UNVERIFIED_ACCOUNT_DAYS } from '../users/unverified-accounts.cleanup.js';
 import { UsersRepository } from '../users/users.repository.js';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class EmailVerification extends EmailVerificationHandler {
 				url,
 				'',
 				`The link works once and expires on ${expiresAt.toUTCString()}.`,
+				`Accounts that aren't confirmed within ${UNVERIFIED_ACCOUNT_DAYS} days of sign-up are deleted.`,
 				'If you did not create an account, ignore this email.',
 			].join('\n'),
 		});
