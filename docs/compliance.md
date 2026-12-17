@@ -43,12 +43,13 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
 - User deletes a review → review, revisions and related reports/verifications are deleted immediately. GDPR allows keeping data for legal claims but does not require it; we don't keep it.
 - User deletes the account → everything linked to it is deleted.
+- Email not verified within 7 days of sign-up → the account is deleted automatically.
 - Residence documents → deleted after the decision, auto-deleted after ~7 days at most.
 
 ## Accounts
 
 - We store: email, scrypt password hash, language, when the email was verified; per session the token's hash, timestamps and the browser's user agent (no IP); pending email links as hashes. Details: [data-model.md](data-model.md#users), [decisions/0011](decisions/0011-authentication.md).
-- Account deletion asks for the password, then deletes the user and everything linked, immediately.
+- Account deletion asks for the password, then for a click on an emailed link (1 hour, single use), then deletes the user and everything linked, immediately. An unverified account needs only the password, because the link may never arrive. Why: [decisions/0016](decisions/0016-account-deletion-and-passwords.md).
 
 ## Logs
 
@@ -64,10 +65,10 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] `/documents`: T&C with moderation rules and review content rules
 - [ ] `/documents`: privacy policy (incl. deletion behaviour)
 - [ ] `/documents`: review verification policy
-- [ ] Contact point
+- [ ] Contact point, also for users who can't delete their account because they lost access to their mailbox
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
-- [ ] Rate limiting on sign-in, sign-up, verification resend and posting reviews
+- [ ] Rate limiting on sign-in, sign-up, verification resend, account deletion and posting reviews
 - [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
 - [ ] VPS provider chosen, EU data centre, DPA signed (Q23)
 - [ ] Database backups: encrypted, stored off the VPS, restore tested

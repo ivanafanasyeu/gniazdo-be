@@ -12,16 +12,17 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 
 ## Index
 
-| #                                       | Decision                                                                    | Status   |
-| --------------------------------------- | --------------------------------------------------------------------------- | -------- |
-| [0007](0007-api-structure.md)           | One domain layer, separate APIs per consumer                                | accepted |
-| [0008](0008-verification.md)            | Verification: email in MVP, identity and residence later, no documents kept | accepted |
-| [0009](0009-moderation-and-deletion.md) | Hybrid moderation and hard deletion                                         | accepted |
-| [0011](0011-authentication.md)          | Email + password, server-side sessions in an HttpOnly cookie                | accepted |
-| [0012](0012-geocoder.md)                | Photon as the geocoder; our own server in production                        | accepted |
-| [0013](0013-review-holding.md)          | Hold reviews only for personal data; amends 0009                            | accepted |
-| [0014](0014-hosting.md)                 | EU VPS (OVH or Hetzner); Photon on its own VPS                              | accepted |
-| [0015](0015-building-scores.md)         | Building scores are plain averages, calculated when read                    | accepted |
+| #                                              | Decision                                                                                  | Status   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | -------- |
+| [0007](0007-api-structure.md)                  | One domain layer, separate APIs per consumer                                              | accepted |
+| [0008](0008-verification.md)                   | Verification: email in MVP, identity and residence later, no documents kept               | accepted |
+| [0009](0009-moderation-and-deletion.md)        | Hybrid moderation and hard deletion                                                       | accepted |
+| [0011](0011-authentication.md)                 | Email + password, server-side sessions in an HttpOnly cookie                              | accepted |
+| [0012](0012-geocoder.md)                       | Photon as the geocoder; our own server in production                                      | accepted |
+| [0013](0013-review-holding.md)                 | Hold reviews only for personal data; amends 0009                                          | accepted |
+| [0014](0014-hosting.md)                        | EU VPS (OVH or Hetzner); Photon on its own VPS                                            | accepted |
+| [0015](0015-building-scores.md)                | Building scores are plain averages, calculated when read                                  | accepted |
+| [0016](0016-account-deletion-and-passwords.md) | Deletion by emailed link, unverified accounts expire, 15-character passwords; amends 0011 | accepted |
 
 ## Template
 

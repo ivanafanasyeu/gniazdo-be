@@ -40,17 +40,17 @@ CREATE INDEX ON sessions(expires_at);
 
 ## email_tokens
 
-Pending email verification links (later password reset). Only the token's SHA-256 is stored; the token exists only in the email. A token works once (`DELETE … RETURNING`) and only for the address it was sent to. Expired rows are deleted as new ones are saved, and the table is capped.
+Pending email verification and account deletion links (later password reset). Only the token's SHA-256 is stored; the token exists only in the email. A token works once (`DELETE … RETURNING`) and only for the address it was sent to. Expired rows are deleted as new ones are saved, and the table is capped.
 
 ```sql
 CREATE TABLE "email_tokens" (
   "id" text PRIMARY KEY,                   -- SHA-256 of the token
-  "purpose" text NOT NULL,                 -- 'email-verification' | 'password-reset'
+  "purpose" text NOT NULL,                 -- 'email-verification' | 'account-deletion' | 'password-reset'
   "user_id" uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   "email" text NOT NULL,                   -- the address the link was sent to
   "fingerprint" text,                      -- password resets: invalidated by a password change
   "created_at" timestamptz NOT NULL,
-  "expires_at" timestamptz NOT NULL        -- verification: 24 h
+  "expires_at" timestamptz NOT NULL        -- verification: 24 h, account deletion: 1 h
 );
 CREATE INDEX ON email_tokens(user_id, purpose);
 CREATE INDEX ON email_tokens(expires_at);
@@ -217,6 +217,7 @@ Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deleti
 
 - Deleting a review deletes its revisions, reports and verifications (cascade). The building stays, also without reviews: it holds only a public address, and links to it keep working.
 - Deleting a user deletes their reviews (and everything above), verifications, sessions and email tokens.
+- Users still unverified 7 days after sign-up are deleted automatically ([decisions/0016](decisions/0016-account-deletion-and-passwords.md)).
 
 ## api_keys
 
