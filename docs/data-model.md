@@ -11,12 +11,14 @@ CREATE TABLE "users" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "email" text NOT NULL UNIQUE,
   "password_hash" text NOT NULL,
-  "language" varchar(5) NOT NULL DEFAULT 'en',
+  "language" varchar(5) NOT NULL DEFAULT 'en',  -- en, pl, uk, be: emails and their links
   "email_verified_at" timestamptz,         -- NULL = not verified; required to post
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now()
 )
 ```
+
+`language` is checked by the API, not the database, so a new language needs no migration. Rows from before the list existed may hold another value; they are read as `en`.
 
 Emails are stored trimmed and lower-cased, so the unique constraint is case-insensitive in practice. `password_hash` is scrypt in a self-describing format (`$scrypt$ln=…`), so the cost can be raised later ([decisions/0011](decisions/0011-authentication.md)).
 

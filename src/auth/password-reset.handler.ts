@@ -6,7 +6,9 @@ import {
 } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 
+import { localizeLink } from '../mail/localized-link.js';
 import { Mailer } from '../mail/mailer.js';
+import { resetPasswordMessage } from '../mail/messages/reset-password.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 
@@ -28,20 +30,11 @@ export class PasswordReset extends PasswordResetHandler {
 		return { id: found.user.id, email: found.user.email, passwordHash: found.passwordHash };
 	}
 
-	async send({ email, url, expiresAt }: PasswordResetLink): Promise<void> {
+	async send({ userId, email, url, expiresAt }: PasswordResetLink): Promise<void> {
+		const language = (await this.users.findById(userId))?.language ?? 'en';
 		await this.mailer.send({
 			to: email,
-			subject: 'Reset your password — gniazdo',
-			text: [
-				'Open this link to choose a new password for your gniazdo account:',
-				'',
-				url,
-				'',
-				`The link works once and expires on ${expiresAt.toUTCString()}.`,
-				'A new password signs you out on every device.',
-				'',
-				'If you did not ask for this, ignore this email: your password stays as it is.',
-			].join('\n'),
+			...resetPasswordMessage(language, { url: localizeLink(url, language), expiresAt }),
 		});
 	}
 

@@ -37,6 +37,61 @@
 					}
 				]
 			},
+			"patch": {
+				"operationId": "updateMe",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateMeRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The updated user",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/User"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Change the account's language",
+				"tags": [
+					"users"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				]
+			},
 			"delete": {
 				"operationId": "deleteAccount",
 				"parameters": [],
@@ -1268,7 +1323,13 @@
 						"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
 					},
 					"language": {
-						"type": "string"
+						"type": "string",
+						"enum": [
+							"en",
+							"pl",
+							"uk",
+							"be"
+						]
 					},
 					"emailVerified": {
 						"type": "boolean",
@@ -1341,6 +1402,24 @@
 				],
 				"additionalProperties": false
 			},
+			"UpdateMeRequest": {
+				"type": "object",
+				"properties": {
+					"language": {
+						"type": "string",
+						"enum": [
+							"en",
+							"pl",
+							"uk",
+							"be"
+						],
+						"description": "Emails and their links use it."
+					}
+				},
+				"required": [
+					"language"
+				]
+			},
 			"SignUpRequest": {
 				"type": "object",
 				"properties": {
@@ -1354,8 +1433,14 @@
 						"maxLength": 128
 					},
 					"language": {
+						"description": "Emails and their links use it. Default `en`.",
 						"type": "string",
-						"pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+						"enum": [
+							"en",
+							"pl",
+							"uk",
+							"be"
+						]
 					}
 				},
 				"required": [

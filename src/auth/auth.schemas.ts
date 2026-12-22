@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { languageSchema } from '../users/languages.js';
+
 export const emailSchema = z
 	.string()
 	.trim()
@@ -19,10 +21,9 @@ export const signUpSchema = z
 	.object({
 		email: emailSchema,
 		password: newPasswordSchema,
-		language: z
-			.string()
-			.regex(/^[a-z]{2}(-[A-Z]{2})?$/)
-			.optional(),
+		language: languageSchema
+			.optional()
+			.meta({ description: 'Emails and their links use it. Default `en`.' }),
 	})
 	.meta({ id: 'SignUpRequest' });
 export type SignUp = z.infer<typeof signUpSchema>;

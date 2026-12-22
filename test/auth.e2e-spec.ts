@@ -36,25 +36,25 @@ describe('Auth (e2e)', () => {
 		return sid!.split(';')[0];
 	}
 
-	function tokenFromLastMail(email: string, path = '/verify-email'): string {
+	function tokenFromLastMail(email: string, path = '/verify-email', language = 'en'): string {
 		const mail = mailer.lastTo(email);
 		expect(mail, `mail to ${email}`).toBeDefined();
 		const url = new URL(/https?:\/\/\S+/.exec(mail!.text)![0]);
-		expect(url.origin + url.pathname).toBe(`http://localhost:4321${path}`);
+		expect(url.origin + url.pathname).toBe(`http://localhost:4321/${language}${path}`);
 		return url.searchParams.get('token')!;
 	}
 
-	async function signUp(email = newEmail()) {
+	async function signUp(email = newEmail(), language?: string) {
 		const res = await http()
 			.post('/api/auth/sign-up')
-			.send({ email, password: PASSWORD })
+			.send({ email, password: PASSWORD, language })
 			.expect(201);
 		return { email, cookie: cookieOf(res), user: res.body };
 	}
 
-	async function signUpVerified() {
-		const account = await signUp();
-		const token = tokenFromLastMail(account.email);
+	async function signUpVerified(language?: string) {
+		const account = await signUp(newEmail(), language);
+		const token = tokenFromLastMail(account.email, '/verify-email', language);
 		await http().post('/api/auth/verify-email').send({ token }).expect(204);
 		return account;
 	}
@@ -108,6 +108,66 @@ describe('Auth (e2e)', () => {
 			.set('Cookie', cookie)
 			.expect(400);
 		expect(res.body.code).toBe('EMAIL_ALREADY_VERIFIED');
+	});
+
+	describe('language', () => {
+		it('the verification email uses the language chosen at sign-up', async () => {
+			const { email, user } = await signUp(newEmail(), 'pl');
+			expect(user.language).toBe('pl');
+			expect(mailer.lastTo(email)!.subject).toBe('Potwierdź swój adres e-mail — gniazdo');
+			tokenFromLastMail(email, '/verify-email', 'pl');
+		});
+
+		it('sign-up refuses a language the site has no pages in', async () => {
+			const res = await http()
+				.post('/api/auth/sign-up')
+				.send({ email: newEmail(), password: PASSWORD, language: 'de' })
+				.expect(400);
+			expect(res.body.details.map((d: { path: string }) => d.path)).toEqual(['language']);
+		});
+
+		it('PATCH /api/me changes the language of later emails', async () => {
+			const { email, cookie } = await signUp();
+			const res = await http()
+				.patch('/api/me')
+				.set('Cookie', cookie)
+				.send({ language: 'uk' })
+				.expect(200);
+			expect(res.body.language).toBe('uk');
+			await http()
+				.get('/api/me')
+				.set('Cookie', cookie)
+				.expect(200)
+				.expect((r) => {
+					expect(r.body.language).toBe('uk');
+				});
+
+			await http().post('/api/auth/verify-email/resend').set('Cookie', cookie).expect(204);
+			expect(mailer.lastTo(email)!.subject).toBe('Підтвердьте адресу електронної пошти — gniazdo');
+			tokenFromLastMail(email, '/verify-email', 'uk');
+		});
+
+		it('PATCH /api/me validates the body and needs a session', async () => {
+			const { cookie } = await signUp();
+			const res = await http()
+				.patch('/api/me')
+				.set('Cookie', cookie)
+				.send({ language: 'de' })
+				.expect(400);
+			expect(res.body.code).toBe('VALIDATION_FAILED');
+			await http().patch('/api/me').send({ language: 'pl' }).expect(401);
+		});
+
+		it('an old stored value outside the list gets English emails', async () => {
+			const { email, cookie, user } = await signUp();
+			await em
+				.getConnection()
+				.execute(`update users set language = 'pl-PL' where id = ?`, [user.id]);
+			const me = await http().get('/api/me').set('Cookie', cookie).expect(200);
+			expect(me.body.language).toBe('en');
+			await http().post('/api/auth/verify-email/resend').set('Cookie', cookie).expect(204);
+			tokenFromLastMail(email, '/verify-email', 'en');
+		});
 	});
 
 	it('duplicate sign-up is 409 EMAIL_TAKEN', async () => {
@@ -255,6 +315,16 @@ describe('Auth (e2e)', () => {
 			expect(reused.body.code).toBe('INVALID_TOKEN');
 		});
 
+		it("is emailed in the account's language", async () => {
+			const account = await signUpVerified('be');
+			await requestDeletion(account.cookie).expect(200);
+			expect(mailer.lastTo(account.email)!.subject).toBe(
+				'Пацвердзіце выдаленне ўліковага запісу — gniazdo',
+			);
+			const token = tokenFromLastMail(account.email, '/delete-account', 'be');
+			await confirm(token).expect(204);
+		});
+
 		it('unverified: the password deletes at once, without an email', async () => {
 			const { email, cookie, user } = await signUp();
 			const mails = mailer.sent.filter((m) => m.to === email).length;
@@ -337,6 +407,15 @@ describe('Auth (e2e)', () => {
 			await signIn(email, NEW_PASSWORD).expect(200);
 
 			await expectRefused(token);
+		});
+
+		it("is emailed in the account's language", async () => {
+			const { email } = await signUpVerified('pl');
+			const before = mailsTo(email);
+			await forgot(email).expect(204);
+			await vi.waitFor(() => expect(mailsTo(email)).toBe(before + 1));
+			expect(mailer.lastTo(email)!.subject).toBe('Zmień hasło — gniazdo');
+			await reset(tokenFromLastMail(email, '/reset-password', 'pl')).expect(204);
 		});
 
 		it('answers an unknown address the same way and sends nothing', async () => {

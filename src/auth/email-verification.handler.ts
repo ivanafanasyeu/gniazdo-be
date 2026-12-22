@@ -5,7 +5,9 @@ import {
 } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 
+import { localizeLink } from '../mail/localized-link.js';
 import { Mailer } from '../mail/mailer.js';
+import { verifyEmailMessage } from '../mail/messages/verify-email.js';
 import { UNVERIFIED_ACCOUNT_DAYS } from '../users/unverified-accounts.cleanup.js';
 import { UsersRepository } from '../users/users.repository.js';
 
@@ -20,19 +22,15 @@ export class EmailVerification extends EmailVerificationHandler {
 		registry.registerHandler('emailVerification', this);
 	}
 
-	async send({ email, url, expiresAt }: EmailVerificationLink): Promise<void> {
+	async send({ userId, email, url, expiresAt }: EmailVerificationLink): Promise<void> {
+		const language = (await this.users.findById(userId))?.language ?? 'en';
 		await this.mailer.send({
 			to: email,
-			subject: 'Confirm your email address — gniazdo',
-			text: [
-				'Confirm your email address to start posting reviews on gniazdo:',
-				'',
-				url,
-				'',
-				`The link works once and expires on ${expiresAt.toUTCString()}.`,
-				`Accounts that aren't confirmed within ${UNVERIFIED_ACCOUNT_DAYS} days of sign-up are deleted.`,
-				'If you did not create an account, ignore this email.',
-			].join('\n'),
+			...verifyEmailMessage(language, {
+				url: localizeLink(url, language),
+				expiresAt,
+				unverifiedAccountDays: UNVERIFIED_ACCOUNT_DAYS,
+			}),
 		});
 	}
 

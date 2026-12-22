@@ -38,24 +38,25 @@ MVP builds only the domain services and `/api`.
 Email + password, server-side sessions in an HttpOnly cookie ([decisions/0011](decisions/0011-authentication.md)). Code: `src/auth/`, `src/users/`, `src/mail/`.
 
 - Every route needs a session unless marked `@Public()`. Posting needs a verified email: `@Authenticate({ verifiedEmail: true })` (403 `email_unverified`).
-- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `POST auth/forgot-password` (mails a reset link), `POST auth/reset-password` (token from the link and the new password), `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `DELETE me` (password required; mails a deletion link), `POST me/confirm-deletion` (token from the link).
+- Endpoints (under `/api`): `POST auth/sign-up` (signs in, mails a link), `POST auth/sign-in`, `POST auth/sign-out`, `POST auth/verify-email` (token from the link), `POST auth/verify-email/resend`, `POST auth/forgot-password` (mails a reset link), `POST auth/reset-password` (token from the link and the new password), `GET auth/sessions`, `DELETE auth/sessions/:id`, `POST auth/sessions/sign-out-everywhere`, `GET me`, `PATCH me` (`{ language }`), `DELETE me` (password required; mails a deletion link), `POST me/confirm-deletion` (token from the link).
 
 ```
-sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {WEB_APP_URL}/verify-email?token=…
+sign-up ─▶ users row (scrypt hash) ─▶ session cookie ─▶ email with {WEB_APP_URL}/{language}/verify-email?token=…
                                                                   ↓ user opens it; the page POSTs the token
                                          POST /api/auth/verify-email ─▶ users.email_verified_at = now()
 
-DELETE /api/me + password ─┬─ verified ───▶ email with {WEB_APP_URL}/delete-account?token=… (1 h)
+DELETE /api/me + password ─┬─ verified ───▶ email with {WEB_APP_URL}/{language}/delete-account?token=… (1 h)
                            │                         ↓ user confirms on the page; it POSTs the token
                            │                POST /api/me/confirm-deletion ─▶ users row deleted, the rest cascades
                            └─ unverified ─▶ deleted at once
 
-POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email with {WEB_APP_URL}/reset-password?token=… (1 h)
+POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email with {WEB_APP_URL}/{language}/reset-password?token=… (1 h)
                                                          ↓ user types a new password; the page POSTs it with the token
                                   POST /api/auth/reset-password ─▶ new hash, every session ended, email verified
 ```
 
 - **Unverified accounts** are deleted 7 days after sign-up by an hourly job (`src/users/unverified-accounts.cleanup.ts`, `@nestjs/schedule`). It is one conditional `DELETE`, so it can run on several instances at once. Why: [decisions/0016](decisions/0016-account-deletion-and-passwords.md).
+- **Language:** emails are written in the account's language, and their links open the frontend's pages in it. It is one of `en`, `pl`, `uk`, `be`, the frontend's locales. Set at sign-up (default `en`), changed with `PATCH me`. Texts: `src/mail/messages/`. Times in emails are UTC, because the account has no time zone.
 - **Password reset:** the account lookup and the email happen after the answer, so neither the answer nor its timing reveals who has an account. A new request doesn't cancel earlier links, or a stranger could keep breaking the owner's. A reset cancels the other reset links and any pending account deletion link (whoever knew the old password may have asked for it), and verifies the email, because the link proved the mailbox. It doesn't sign in.
 - **New passwords:** 15–128 characters of any kind, checked only when a password is chosen.
 - **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.

@@ -5,7 +5,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type { Env } from '../config/env.js';
+import { localizeLink } from '../mail/localized-link.js';
 import { Mailer } from '../mail/mailer.js';
+import { deleteAccountMessage } from '../mail/messages/delete-account.js';
 import type { User } from '../users/user.js';
 import { UsersRepository } from '../users/users.repository.js';
 import type { AccountDeletion } from './auth.schemas.js';
@@ -69,18 +71,10 @@ export class AccountDeletionService {
 		url.searchParams.set('token', token);
 		await this.mailer.send({
 			to: user.email,
-			subject: 'Confirm deleting your account — gniazdo',
-			text: [
-				'Open this link to delete your gniazdo account and all your reviews:',
-				'',
-				url.href,
-				'',
-				`This can't be undone. The link works once and expires on ${expiresAt.toUTCString()}.`,
-				'',
-				'If you did not ask for this, do not open the link: your account stays as it is.',
-				'Someone knows your password, so reset it with "Forgot password?" on the sign-in page.',
-				'That also signs out every device and cancels this link.',
-			].join('\n'),
+			...deleteAccountMessage(user.language, {
+				url: localizeLink(url.href, user.language),
+				expiresAt,
+			}),
 		});
 	}
 }

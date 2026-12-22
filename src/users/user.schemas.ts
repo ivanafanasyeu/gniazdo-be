@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
+import { languageSchema } from './languages.js';
 import type { User } from './user.js';
 
 export const userResponseSchema = z
 	.object({
 		id: z.uuid(),
 		email: z.email(),
-		language: z.string(),
+		language: languageSchema,
 		emailVerified: z.boolean().meta({ description: 'Posting reviews needs a verified email.' }),
 		createdAt: z.iso.datetime(),
 	})
@@ -22,3 +23,8 @@ export function toUserResponse(user: User): UserResponse {
 		createdAt: user.createdAt.toISOString(),
 	};
 }
+
+export const updateMeSchema = z
+	.object({ language: languageSchema.meta({ description: 'Emails and their links use it.' }) })
+	.meta({ id: 'UpdateMeRequest' });
+export type UpdateMe = z.infer<typeof updateMeSchema>;

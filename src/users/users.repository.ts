@@ -3,6 +3,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable } from '@nestjs/common';
 
 import type { ErrorPayload } from '../errors/error-response.js';
+import { type Language, toLanguage } from './languages.js';
 import { type UserEntity, UserSchema } from './user.entity.js';
 import type { User } from './user.js';
 
@@ -10,7 +11,7 @@ function toUser(row: UserEntity): User {
 	return {
 		id: row.id,
 		email: row.email,
-		language: row.language,
+		language: toLanguage(row.language),
 		emailVerified: row.emailVerifiedAt != null,
 		createdAt: row.createdAt,
 	};
@@ -25,7 +26,7 @@ function toUser(row: UserEntity): User {
 export class UsersRepository {
 	constructor(private readonly em: EntityManager) {}
 
-	async create(input: { email: string; passwordHash: string; language?: string }): Promise<User> {
+	async create(input: { email: string; passwordHash: string; language?: Language }): Promise<User> {
 		const em = this.em.fork();
 		const user = em.create(UserSchema, {
 			email: input.email,
@@ -60,6 +61,15 @@ export class UsersRepository {
 	async findPasswordHash(id: string): Promise<string | null> {
 		const row = await this.em.fork().findOne(UserSchema, { id }, { populate: ['passwordHash'] });
 		return row?.passwordHash ?? null;
+	}
+
+	async updateLanguage(id: string, language: Language): Promise<User | null> {
+		const em = this.em.fork();
+		const row = await em.findOne(UserSchema, { id });
+		if (!row) return null;
+		row.language = language;
+		await em.flush();
+		return toUser(row);
 	}
 
 	async updatePasswordHash(id: string, passwordHash: string): Promise<void> {

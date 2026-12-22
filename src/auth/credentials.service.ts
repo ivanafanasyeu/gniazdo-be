@@ -1,6 +1,7 @@
 import { PasswordHasher } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 
+import type { Language } from '../users/languages.js';
 import type { User } from '../users/user.js';
 import { UsersRepository } from '../users/users.repository.js';
 
@@ -11,7 +12,7 @@ export class CredentialsService {
 		private readonly passwordHasher: PasswordHasher,
 	) {}
 
-	async register(input: { email: string; password: string; language?: string }): Promise<User> {
+	async register(input: { email: string; password: string; language?: Language }): Promise<User> {
 		return this.users.create({
 			email: input.email,
 			passwordHash: await this.passwordHasher.hash(input.password),
