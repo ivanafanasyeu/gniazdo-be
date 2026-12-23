@@ -9,9 +9,11 @@ import {
 	Post,
 } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
 import type { ErrorPayload } from '../errors/error-response.js';
+import { RATE_LIMITS } from '../rate-limit/limits.js';
 import type { User } from '../users/user.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import {
@@ -34,6 +36,7 @@ export class AccountController {
 	) {}
 
 	/** Password required, so a stolen session cookie can't start it. */
+	@Throttle(RATE_LIMITS.deleteAccount)
 	@Delete()
 	@ApiOperation({
 		summary: 'Email a link that deletes the account; an unverified account is deleted at once',

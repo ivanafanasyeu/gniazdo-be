@@ -19,9 +19,11 @@ import {
 	ApiOperation,
 	ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
 import type { ErrorPayload } from '../errors/error-response.js';
+import { RATE_LIMITS } from '../rate-limit/limits.js';
 import type { User } from '../users/user.js';
 import { toUserResponse, type UserResponse, userResponseSchema } from '../users/user.schemas.js';
 import {
@@ -58,6 +60,7 @@ export class AuthController {
 	) {}
 
 	@Public()
+	@Throttle(RATE_LIMITS.signUp)
 	@Post('sign-up')
 	@ApiOperation({ summary: 'Create an account, sign in and email a verification link' })
 	@ApiCreatedResponse({
@@ -77,6 +80,7 @@ export class AuthController {
 	}
 
 	@Public()
+	@Throttle(RATE_LIMITS.signIn)
 	@Post('sign-in')
 	@HttpCode(200)
 	@ApiOperation({ summary: 'Sign in with email and password' })
@@ -119,6 +123,7 @@ export class AuthController {
 		if (!(await this.emailVerification.verify(body.token))) throw invalidToken();
 	}
 
+	@Throttle(RATE_LIMITS.sendsMail)
 	@Post('verify-email/resend')
 	@HttpCode(204)
 	@ApiOperation({ summary: 'Email a new verification link' })
@@ -136,6 +141,7 @@ export class AuthController {
 	}
 
 	@Public()
+	@Throttle(RATE_LIMITS.sendsMail)
 	@Post('forgot-password')
 	@HttpCode(204)
 	@ApiOperation({ summary: 'Email a link for choosing a new password' })
@@ -149,6 +155,7 @@ export class AuthController {
 	}
 
 	@Public()
+	@Throttle(RATE_LIMITS.resetPassword)
 	@Post('reset-password')
 	@HttpCode(204)
 	@ApiOperation({ summary: 'Set a new password with the token from the link' })

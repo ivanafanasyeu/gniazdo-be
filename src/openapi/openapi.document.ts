@@ -21,6 +21,28 @@ function requireSessionByDefault(document: OpenAPIObject): void {
 	}
 }
 
+/** Every documented route is rate limited (src/rate-limit/). */
+function documentRateLimit(document: OpenAPIObject): void {
+	for (const path of Object.values(document.paths)) {
+		for (const method of METHODS) {
+			const operation = path[method];
+			if (!operation) continue;
+			operation.responses['429'] ??= {
+				description: 'TOO_MANY_REQUESTS',
+				headers: {
+					'Retry-After': {
+						description: 'Seconds until the limit resets',
+						schema: { type: 'integer' },
+					},
+				},
+				content: {
+					'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } },
+				},
+			};
+		}
+	}
+}
+
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
 	const config = new DocumentBuilder()
 		.setTitle('gniazdo API')
@@ -34,6 +56,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
 		operationIdFactory: (_controller, method) => method,
 	});
 	requireSessionByDefault(document);
+	documentRateLimit(document);
 	return document;
 }
 

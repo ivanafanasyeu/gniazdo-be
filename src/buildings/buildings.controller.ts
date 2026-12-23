@@ -1,9 +1,11 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 
 import { Public } from '../auth/public.decorator.js';
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
+import { RATE_LIMITS } from '../rate-limit/limits.js';
 import { ScoresService } from '../scores/scores.service.js';
 import {
 	type BuildingLookup,
@@ -24,6 +26,7 @@ export class BuildingsController {
 	) {}
 
 	// Declared before `:id`: Express matches routes in order.
+	@Throttle(RATE_LIMITS.geocoder)
 	@Get('lookup')
 	@Public()
 	@ApiOperation({ summary: 'Get the address of a search suggestion' })

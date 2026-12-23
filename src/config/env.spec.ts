@@ -22,3 +22,25 @@ describe('PHOTON_URL', () => {
 		expect(envSchema.parse(env).PHOTON_URL).toBe('http://photon:2322');
 	});
 });
+
+describe('TRUSTED_PROXIES', () => {
+	const parse = (TRUSTED_PROXIES?: string) => envSchema.safeParse({ ...base, TRUSTED_PROXIES });
+
+	it('trusts no one when unset or empty', () => {
+		expect(parse().data?.TRUSTED_PROXIES).toEqual([]);
+		expect(parse('').data?.TRUSTED_PROXIES).toEqual([]);
+	});
+
+	it('takes addresses, ranges and names, comma separated', () => {
+		expect(parse(' 10.0.0.5, 172.16.0.0/12,fd00::/8, loopback ').data?.TRUSTED_PROXIES).toEqual([
+			'10.0.0.5',
+			'172.16.0.0/12',
+			'fd00::/8',
+			'loopback',
+		]);
+	});
+
+	it.each(['1', 'true', 'proxy.internal', '10.0.0.300'])('refuses %s', (value) => {
+		expect(parse(value).error?.issues[0].path[0]).toBe('TRUSTED_PROXIES');
+	});
+});

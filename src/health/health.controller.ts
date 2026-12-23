@@ -1,12 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { SkipThrottle } from '@nestjs/throttler';
 
 import { Public } from '../auth/public.decorator.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 @ApiExcludeController()
 @Public()
+// Load balancers poll these.
+@SkipThrottle()
 @Controller()
 export class HealthController {
 	constructor(

@@ -7,6 +7,14 @@ export function isPublicPhoton(url: string): boolean {
 	return new URL(url).hostname.replace(/\.$/, '') === new URL(PUBLIC_PHOTON_URL).hostname;
 }
 
+const trustedProxy = z.union([
+	z.ipv4(),
+	z.ipv6(),
+	z.cidrv4(),
+	z.cidrv6(),
+	z.enum(['loopback', 'linklocal', 'uniquelocal']),
+]);
+
 const variables = z.object({
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 	HOST: z.string().default('0.0.0.0'),
@@ -28,6 +36,23 @@ const variables = z.object({
 	MAIL_FROM: z.string().min(3).default('gniazdo <no-reply@gniazdo.local>'),
 
 	PHOTON_URL: z.url({ protocol: /^https?$/ }).optional(),
+
+	/**
+	 * Proxies between the visitor and the API (the frontend server, a reverse proxy), comma
+	 * separated. Rate limits count by the address they forward in `X-Forwarded-For`; empty trusts
+	 * no one, so a visitor can't pick their own address. Addresses only, not a hop count: with a
+	 * count, Express reads the header whoever connects.
+	 */
+	TRUSTED_PROXIES: z
+		.string()
+		.default('')
+		.transform((value) =>
+			value
+				.split(',')
+				.map((part) => part.trim())
+				.filter(Boolean),
+		)
+		.pipe(z.array(trustedProxy)),
 });
 
 export const envSchema = variables.transform((env, ctx) => {

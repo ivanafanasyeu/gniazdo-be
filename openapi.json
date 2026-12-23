@@ -25,6 +25,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"summary": "Get the signed-in user",
@@ -73,6 +91,24 @@
 					},
 					"401": {
 						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -138,6 +174,24 @@
 					},
 					"403": {
 						"description": "INVALID_PASSWORD",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -212,6 +266,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -277,6 +349,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -298,6 +388,24 @@
 					},
 					"401": {
 						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -345,6 +453,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -376,6 +502,24 @@
 					},
 					"401": {
 						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -423,6 +567,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -454,6 +616,24 @@
 					},
 					"400": {
 						"description": "VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -499,6 +679,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"summary": "List the user's active sessions",
@@ -522,6 +720,24 @@
 					},
 					"401": {
 						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -589,6 +805,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"summary": "End one session",
@@ -622,6 +856,24 @@
 					},
 					"400": {
 						"description": "VALIDATION_FAILED or INVALID_TOKEN (unknown, used or expired)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -709,6 +961,24 @@
 							}
 						}
 					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
 					"503": {
 						"description": "The address lookup is unavailable; try again later",
 						"content": {
@@ -767,6 +1037,24 @@
 					},
 					"404": {
 						"description": "BUILDING_NOT_FOUND",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -852,6 +1140,24 @@
 					},
 					"409": {
 						"description": "REVIEW_EXISTS: one review per user and building",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -967,6 +1273,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"summary": "Edit your review",
@@ -1019,6 +1343,24 @@
 					},
 					"404": {
 						"description": "REVIEW_NOT_FOUND, also when it is not yours",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1082,6 +1424,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -1116,6 +1476,24 @@
 					},
 					"401": {
 						"description": "Not signed in",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1202,6 +1580,24 @@
 								}
 							}
 						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				},
 				"security": [
@@ -1259,6 +1655,24 @@
 					},
 					"400": {
 						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
 						"content": {
 							"application/json": {
 								"schema": {

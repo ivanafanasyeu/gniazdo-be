@@ -8,10 +8,12 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 
 import { OptionalAuth } from '../auth/optional-auth.decorator.js';
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
+import { RATE_LIMITS } from '../rate-limit/limits.js';
 import type { User } from '../users/user.js';
 import {
 	type CreateReview,
@@ -33,6 +35,7 @@ import { ReviewsService } from './reviews.service.js';
 export class ReviewsController {
 	constructor(private readonly reviews: ReviewsService) {}
 
+	@Throttle(RATE_LIMITS.postReview)
 	@Post('reviews')
 	@Authenticate({ verifiedEmail: true })
 	@ApiOperation({ summary: 'Post a review; the first one for an address adds the building' })

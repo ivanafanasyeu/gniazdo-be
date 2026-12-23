@@ -11,6 +11,7 @@ import { DatabaseModule } from './db/database.module.js';
 import { ErrorsModule } from './errors/errors.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { SearchModule } from './search/search.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -21,6 +22,7 @@ import { UsersModule } from './users/users.module.js';
 		ScheduleModule.forRoot(),
 		LoggerModule,
 		ErrorsModule,
+		RateLimitModule,
 		DatabaseModule,
 		HealthModule,
 		UsersModule,

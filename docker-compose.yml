@@ -17,6 +17,8 @@ x-app-env: &app-env
   # Production refuses the public Photon server. Placeholder: without your own server here, the
   # first review of a new building returns 503.
   PHOTON_URL: ${DOCKER_PHOTON_URL:-http://photon.invalid}
+  # The reverse proxy and the frontend server; empty, every visitor shares one rate limit.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
 
 services:
   db:

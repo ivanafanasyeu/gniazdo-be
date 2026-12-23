@@ -1,9 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 
 import { Public } from '../auth/public.decorator.js';
 import { ApiErrorResponses } from '../errors/api-error-responses.js';
 import type { SupportedCountry } from '../geocoding/supported-countries.js';
+import { RATE_LIMITS } from '../rate-limit/limits.js';
 import {
 	searchCountrySchema,
 	searchQuerySchema,
@@ -17,6 +19,7 @@ import { SearchService } from './search.service.js';
 export class SearchController {
 	constructor(private readonly searchService: SearchService) {}
 
+	@Throttle(RATE_LIMITS.geocoder)
 	@Get()
 	@Public()
 	@ApiOperation({ summary: 'Suggest buildings for an address, while it is typed' })

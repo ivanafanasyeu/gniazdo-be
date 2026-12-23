@@ -69,7 +69,8 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Contact point, also for users who can't delete their account because they lost access to their mailbox
 - [ ] Log storage and retention decided (Q20)
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
-- [ ] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews
+- [x] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews ([architecture.md](architecture.md#rate-limiting))
+- [ ] `TRUSTED_PROXIES` set in production to the reverse proxy and the frontend server, and the frontend server forwards the visitor's address
 - [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
 - [ ] Map file of the launch countries in object storage, served through our domain, OpenStreetMap attribution on the map ([decisions/0017](decisions/0017-map.md))
 - [ ] VPS provider chosen, EU data centre, DPA signed (Q23)

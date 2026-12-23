@@ -69,6 +69,24 @@ POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email w
 - **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified, password reset) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
 - **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).
 
+## Rate limiting
+
+Code: `src/rate-limit/`. `@nestjs/throttler` with counters in memory, which is right for one API instance; several would need a shared store. Every route except `/health` and `/ready` has a limit per visitor address and per route: 300 a minute by default, lower where a request sends mail, checks a password or reaches the geocoder. The numbers are in `src/rate-limit/limits.ts`.
+
+| Route                                                        | Limit                        |
+| ------------------------------------------------------------ | ---------------------------- |
+| `POST auth/sign-in`                                          | 20 per 15 min                |
+| `POST auth/sign-up`                                          | 10 per hour                  |
+| `POST auth/verify-email/resend`, `POST auth/forgot-password` | 5 per hour (each sends mail) |
+| `POST auth/reset-password`                                   | 10 per 15 min                |
+| `DELETE me`                                                  | 5 per hour                   |
+| `POST reviews`                                               | 20 per hour                  |
+| `GET search`, `GET buildings/lookup`                         | 60 a minute                  |
+
+Over a limit: 429 `TOO_MANY_REQUESTS` with `Retry-After` in seconds. IPv6 addresses are counted per /64, which is what one household usually gets.
+
+**Visitor address.** Every request reaches the API through the frontend server (Q15), so without help all visitors would share one limit. The frontend server forwards the visitor's address in `X-Forwarded-For`. The API reads it only from the proxies listed in `TRUSTED_PROXIES`: IPs, CIDR ranges or `loopback`/`linklocal`/`uniquelocal`, never a hop count. With a hop count, Express takes an address from the header whoever connects, so a visitor reaching the API directly could choose their own. Empty means no one is trusted and the connecting address counts. List every proxy between the visitor and the API: the reverse proxy and the frontend server.
+
 ## Geocoding
 
 [Photon](https://github.com/komoot/photon) (OSM-based), behind a `GeocodingProvider` interface so switching touches only the adapter ([decisions/0012](decisions/0012-geocoder.md)). Code: `src/geocoding/`. Server: `PHOTON_URL`.
