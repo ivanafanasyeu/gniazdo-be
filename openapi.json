@@ -1631,10 +1631,9 @@
 					},
 					{
 						"name": "country",
-						"required": false,
+						"required": true,
 						"in": "query",
 						"schema": {
-							"default": "PL",
 							"type": "string",
 							"enum": [
 								"PL"

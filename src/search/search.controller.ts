@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 
 import { Public } from '../auth/public.decorator.js';
@@ -23,8 +23,6 @@ export class SearchController {
 	@Get()
 	@Public()
 	@ApiOperation({ summary: 'Suggest buildings for an address, while it is typed' })
-	// Swagger marks every `@Query()` as required, whatever its schema says.
-	@ApiQuery({ name: 'country', required: false })
 	@ApiOkResponse({ standardSchema: searchResponseSchema, description: 'Up to 10, best first' })
 	@ApiErrorResponses({
 		400: 'VALIDATION_FAILED',

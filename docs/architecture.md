@@ -122,7 +122,7 @@ Addresses are not stored as a library up front. Suggestions come from the geocod
 
 Code: `src/search/`, `src/buildings/`. Endpoints (under `/api`, both public):
 
-- `GET search?q=&country=PL` — up to 10 suggestions while typing. An item's `building` goes to `POST reviews` unchanged: `{ id }` when we have it, the OSM reference when not.
+- `GET search?q=&country=PL` — up to 10 suggestions while typing. `country` is required: streets repeat between countries. An item's `building` goes to `POST reviews` unchanged: `{ id }` when we have it, the OSM reference when not.
 - `GET buildings/lookup?source=osm&externalId=&lat=&lng=` — the address of a picked suggestion, for a page opened from a link. The address never comes from the link itself: anyone could write anything there.
 
 Search:

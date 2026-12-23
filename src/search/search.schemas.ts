@@ -12,7 +12,8 @@ export const searchQuerySchema = z
 	.refine((text) => !text.includes('\0'), 'Invalid character')
 	.meta({ description: 'Accents are optional', example: 'zlota 44' });
 
-export const searchCountrySchema = z.enum(SUPPORTED_COUNTRIES).default('PL');
+/** Required: streets repeat between countries, so a missing one can't quietly mean Poland. */
+export const searchCountrySchema = z.enum(SUPPORTED_COUNTRIES);
 
 export const searchResponseSchema = z
 	.object({

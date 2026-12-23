@@ -19,7 +19,7 @@ describe('Search and lookup (e2e)', () => {
 	let geocoder: FakeGeocoder;
 
 	const http = () => request(app.getHttpServer());
-	const search = (q: string) => http().get('/api/search').query({ q });
+	const search = (q: string) => http().get('/api/search').query({ q, country: 'PL' });
 	const addresses = (res: request.Response) =>
 		res.body.items.map((item: { address: string }) => item.address);
 
@@ -189,8 +189,14 @@ describe('Search and lookup (e2e)', () => {
 			expect(down.body.message).toBe('Service Unavailable');
 		});
 
-		it('400 for a short or missing text, and for a country we are not in', async () => {
-			for (const query of [{}, { q: ' ab ' }, { q: 'a\0bc' }, { q: 'zlota', country: 'DE' }]) {
+		it('400 for a short or missing text, and for a missing country or one we are not in', async () => {
+			for (const query of [
+				{ country: 'PL' },
+				{ q: ' ab ', country: 'PL' },
+				{ q: 'a\0bc', country: 'PL' },
+				{ q: 'zlota' },
+				{ q: 'zlota', country: 'DE' },
+			]) {
 				const res = await http().get('/api/search').query(query).expect(400);
 				expect(res.body.code).toBe('VALIDATION_FAILED');
 			}
