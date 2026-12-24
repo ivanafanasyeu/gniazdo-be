@@ -6,6 +6,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 
+import { ErrorReporter } from '../observability/error-reporter.js';
 import type { User } from '../users/user.js';
 import { UsersRepository } from '../users/users.repository.js';
 
@@ -15,6 +16,7 @@ export class SessionAuth extends SessionCookieProvider<User> {
 	constructor(
 		private readonly users: UsersRepository,
 		private readonly logger: PinoLogger,
+		private readonly errors: ErrorReporter,
 		registry: AuthenticationRegistry,
 	) {
 		super();
@@ -24,7 +26,10 @@ export class SessionAuth extends SessionCookieProvider<User> {
 	async validate(session: SessionRecord): Promise<User | null> {
 		const user = await this.users.findById(session.userId);
 		// The pseudonymous id only: lets a request's log lines be tied to an account.
-		if (user) this.logger.assign({ userId: user.id });
+		if (user) {
+			this.logger.assign({ userId: user.id });
+			this.errors.identify(user.id);
+		}
 		return user;
 	}
 }

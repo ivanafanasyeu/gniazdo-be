@@ -53,7 +53,20 @@ const variables = z.object({
 				.filter(Boolean),
 		)
 		.pipe(z.array(trustedProxy)),
+
+	/** Unset: no error tracking, nothing leaves the app (decisions/0019). */
+	SENTRY_DSN: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+	/** Defaults to NODE_ENV. */
+	SENTRY_ENVIRONMENT: z.string().min(1).optional(),
 });
+
+/** Read before the app starts, so only what Sentry needs (`src/observability/instrument.ts`). */
+export const sentryEnvSchema = variables.pick({
+	NODE_ENV: true,
+	SENTRY_DSN: true,
+	SENTRY_ENVIRONMENT: true,
+});
+export type SentryEnv = z.infer<typeof sentryEnvSchema>;
 
 export const envSchema = variables.transform((env, ctx) => {
 	const PHOTON_URL = env.PHOTON_URL ?? PUBLIC_PHOTON_URL;

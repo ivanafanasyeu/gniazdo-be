@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
 	Body,
 	ConflictException,
@@ -8,9 +10,11 @@ import {
 	Post,
 } from '@nestjs/common';
 import request from 'supertest';
+import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 
 import { Public } from '../src/auth/public.decorator.js';
+import { ErrorReporter } from '../src/observability/error-reporter.js';
 import { createTestApp } from './create-app.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -111,5 +115,48 @@ describe('Error responses (e2e)', () => {
 			.post('/api/test-errors/things')
 			.send({ name: 'x', address: { city: 'Warszawa' } })
 			.expect(200, { name: 'x', address: { city: 'Warszawa' } });
+	});
+});
+
+describe('Error reporting (e2e)', () => {
+	let app: INestApplication;
+	let report: MockInstance<ErrorReporter['report']>;
+
+	beforeAll(async () => {
+		app = await createTestApp({ controllers: [ErrorsTestController] });
+		report = vi.spyOn(app.get(ErrorReporter), 'report');
+	});
+
+	beforeEach(() => {
+		report.mockClear();
+	});
+
+	afterAll(async () => {
+		await app.close();
+	});
+
+	it('reports a 500 with its request id', async () => {
+		const res = await request(app.getHttpServer()).get('/api/test-errors/boom').expect(500);
+		expect(report).toHaveBeenCalledTimes(1);
+		expect(report).toHaveBeenCalledWith(expect.any(Error), { requestId: res.body.requestId });
+	});
+
+	it('does not report 4xx', async () => {
+		await request(app.getHttpServer()).get('/api/nope').expect(404);
+		await request(app.getHttpServer()).get('/api/test-errors/conflict').expect(409);
+		await request(app.getHttpServer()).post('/api/test-errors/things').send({}).expect(400);
+		expect(report).not.toHaveBeenCalled();
+	});
+
+	it('identifies a signed-in user by id only', async () => {
+		const identify = vi.spyOn(app.get(ErrorReporter), 'identify');
+		const res = await request(app.getHttpServer())
+			.post('/api/auth/sign-up')
+			.send({ email: `user-${randomUUID()}@example.com`, password: 'correct horse battery' })
+			.expect(201);
+		const cookie = [res.headers['set-cookie']].flat().map((c) => String(c).split(';')[0]);
+		await request(app.getHttpServer()).get('/api/me').set('Cookie', cookie).expect(200);
+		expect(identify).toHaveBeenCalledWith(res.body.id);
+		identify.mockRestore();
 	});
 });

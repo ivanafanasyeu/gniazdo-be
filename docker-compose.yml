@@ -19,6 +19,9 @@ x-app-env: &app-env
   PHOTON_URL: ${DOCKER_PHOTON_URL:-http://photon.invalid}
   # The reverse proxy and the frontend server; empty, every visitor shares one rate limit.
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  # Same project as development, told apart by environment (decisions/0019).
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-docker}
 
 services:
   db:

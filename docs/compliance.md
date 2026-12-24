@@ -57,6 +57,12 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - Application logs hold no personal data beyond the pseudonymous user id: no request bodies, headers (cookies, tokens), query strings, IP addresses or emails. Emails, passwords and tokens are redacted if code logs them by mistake. Details: [architecture.md](architecture.md#errors-and-logs).
 - Where logs are stored and for how long: Q20.
 
+## Error tracking
+
+- Unexpected errors (5xx and crashes) go to Sentry, stored in its EU region ([decisions/0019](decisions/0019-error-tracking.md)).
+- An event holds the stack trace, the method and path, the request id and the pseudonymous user id. The same rules as the logs apply: no headers, cookies, bodies, query strings, IP addresses or local variables, and emails in error messages are replaced.
+- Development only until go-live: no real users' data is sent before the DPA is signed.
+
 ## Go-live checklist
 
 - [ ] Report button on every review
@@ -68,6 +74,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] `/documents`: review verification policy
 - [ ] Contact point, also for users who can't delete their account because they lost access to their mailbox
 - [ ] Log storage and retention decided (Q20)
+- [ ] Sentry: DPA signed, EU region, retention 30 days or less, a separate production project and DSN; privacy policy names it as a processor ([decisions/0019](decisions/0019-error-tracking.md))
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
 - [x] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews ([architecture.md](architecture.md#rate-limiting))
 - [ ] `TRUSTED_PROXIES` set in production to the reverse proxy and the frontend server, and the frontend server forwards the visitor's address

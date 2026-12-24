@@ -44,3 +44,13 @@ describe('TRUSTED_PROXIES', () => {
 		expect(parse(value).error?.issues[0].path[0]).toBe('TRUSTED_PROXIES');
 	});
 });
+
+describe('SENTRY_DSN', () => {
+	it('treats empty as unset, as in .env.example', () => {
+		expect(envSchema.parse({ ...base, SENTRY_DSN: '' }).SENTRY_DSN).toBeUndefined();
+	});
+
+	it('refuses something that is not a URL', () => {
+		expect(() => envSchema.parse({ ...base, SENTRY_DSN: 'abc' })).toThrow();
+	});
+});

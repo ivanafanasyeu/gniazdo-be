@@ -67,7 +67,8 @@ POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email w
 - **One error body** for every error (`src/errors/`): `{ statusCode, error, message, code?, details?, requestId }`. Clients branch on `code` (e.g. `VALIDATION_FAILED`, `EMAIL_TAKEN`), never on `message`. Validation errors are 400 `VALIDATION_FAILED` with `details: [{ path, message }]`. Unexpected errors are a bare 500; the cause is only logged. The body is part of the OpenAPI contract (`ErrorResponse`).
 - **Request id** on every response (`X-Request-Id`, also `requestId` in error bodies). An incoming `X-Request-Id` is reused only if it is a UUID.
 - **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified, password reset) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
-- **Later:** request performance metrics and an error tracker (vendor and its DPA to decide).
+- **Error tracking** with Sentry (`src/observability/`, [decisions/0019](decisions/0019-error-tracking.md)): every error that ends as a 5xx, and every crash, goes to Sentry with its stack trace, method and path, `requestId` and, when signed in, the user id. 4xx are not reported. Nothing else about the request or the user is sent ([compliance.md](compliance.md#error-tracking)). Off unless `SENTRY_DSN` is set.
+- **Later:** request performance metrics (TODO.md).
 
 ## Rate limiting
 

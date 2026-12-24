@@ -60,6 +60,16 @@ Production build, as it will run on the app VPS ([decisions/0014](docs/decisions
 
 Probes: `GET /health` (process up, no DB) and `GET /ready` (database reachable).
 
+## Error tracking (Sentry)
+
+Optional: without `SENTRY_DSN` nothing is sent ([decisions/0019](docs/decisions/0019-error-tracking.md)).
+
+1. At [sentry.io](https://sentry.io), sign up with the **EU** data region (it can't be changed later) and create a Node.js / NestJS project.
+2. Put its DSN in `.env` as `SENTRY_DSN`.
+3. `pnpm sentry:check` sends one test error. It should appear under Issues with a stack trace pointing at `src/observability/sentry-check.ts` and the email in its message replaced by `[email]`.
+
+From then on every 5xx of `pnpm start:dev` is reported, tagged with its `requestId` (the same id as in the logs and the `X-Request-Id` header).
+
 ## API contract (OpenAPI)
 
 The frontend generates its client from [`openapi.json`](openapi.json), built from the controllers and their Zod schemas.

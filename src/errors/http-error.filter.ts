@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
+import { ErrorReporter } from '../observability/error-reporter.js';
 import type { ErrorDetail, ErrorResponse } from './error-response.js';
 
 interface HttpExceptionBody {
@@ -21,10 +22,15 @@ interface HttpExceptionBody {
 	details?: ErrorDetail[];
 }
 
-/** Unknown errors become a bare 500: the cause is logged, never sent to the client. */
+/**
+ * Unknown errors become a bare 500: the cause is logged and reported, never sent to the client. 4xx
+ * are the client's mistake, so they are not reported.
+ */
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
 	private readonly logger = new Logger(HttpErrorFilter.name);
+
+	constructor(private readonly errors: ErrorReporter) {}
 
 	catch(exception: unknown, host: ArgumentsHost) {
 		const http = host.switchToHttp();
@@ -34,7 +40,10 @@ export class HttpErrorFilter implements ExceptionFilter {
 		const body = this.toBody(exception);
 		if (req.id !== undefined) body.requestId = String(req.id);
 
-		if (body.statusCode >= 500) this.logger.error(exception);
+		if (body.statusCode >= 500) {
+			this.logger.error(exception);
+			this.errors.report(exception, { requestId: body.requestId });
+		}
 		res.status(body.statusCode).json(body);
 	}
 

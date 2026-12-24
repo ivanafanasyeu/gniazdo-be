@@ -1,7 +1,7 @@
 export const PERSONAL_DATA_KINDS = ['email', 'phone'] as const;
 export type PersonalDataKind = (typeof PERSONAL_DATA_KINDS)[number];
 
-const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/u;
+export const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}/u;
 
 const SEP = String.raw`[\s.\-–/]?`;
 // 501 234 567 · 22 123 45 67 · (22) 123 45 67, with or without +48 / 0048 / 48.
