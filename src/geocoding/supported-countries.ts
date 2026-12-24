@@ -1,4 +1,4 @@
-/** Poland in development; the launch countries aren't chosen yet (docs/product.md). */
+/** Poland only at launch; others are added one at a time (decisions/0020). */
 export const SUPPORTED_COUNTRIES = ['PL'] as const;
 export type SupportedCountry = (typeof SUPPORTED_COUNTRIES)[number];
 

@@ -13,7 +13,7 @@ Help people understand a building and its area better before buying or renting a
 - **Individuals (primary):** people looking to buy or rent.
 - **Businesses (post-MVP):** listing sites (olx, otodom, etc.) and developers, via a public API and MCP.
 
-Scope: Poland in development. Several EU countries at launch (probably Poland, Germany, Spain and Portugal; not decided yet), more of the EU later, worldwide much later.
+Scope: Poland at launch ([decisions/0020](decisions/0020-launch-countries.md)); other EU countries one at a time after that, worldwide much later.
 
 ## What gets rated
 
@@ -27,7 +27,7 @@ Each review records who wrote it (tenant or owner) and when they lived there, so
 
 ## Developers and managing companies
 
-- Shown on buildings and reviews in the MVP; optional to fill in.
+- Shown on buildings and reviews in the MVP; optional to fill in. Reviewers name them; a name is public once an admin confirms it, and a building's developer is set by the admin from reviewers' proposals ([decisions/0022](decisions/0022-linking-organizations.md)).
 - Their ratings are **calculated from building review ratings** (managing company rating → the company that managed the building at that time; build-quality ratings → the developer). No separate company reviews — Google reviews cover that.
 - **Out of scope:** utility, heating, water, internet and electricity providers — other sites already rate them, and residents usually can't choose them anyway. The `utilities_services` rating stays: it rates the building's experience, not a provider.
 

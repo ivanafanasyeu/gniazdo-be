@@ -31,7 +31,7 @@ import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 					session: {
 						absoluteTtl: '30d',
 						idleTtl: '7d',
-						// The frontend may run on another origin (Astro dev server, Q15).
+						// The site's origin (decisions/0021); writes from any other count as anonymous.
 						trustedOrigins: [webApp.origin],
 						// No IP address: data minimisation.
 						metadata: (req) => {

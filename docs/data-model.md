@@ -62,9 +62,9 @@ CREATE INDEX ON email_tokens(expires_at);
 
 Developers and managing companies (incl. housing cooperatives). No type column: the role comes from where it is referenced.
 
-- **Developer** → `buildings.developer_id`. Built the building, so it never changes.
+- **Developer** → `buildings.developer_id`. One per building; it changes only when the admin approves another (a renovation by a new company, or a wrong first answer). Reviewers propose it on their review (`reviews.developer_id`, planned); it is never set by a reviewer directly.
 - **Managing company** → `reviews.managing_company_id`. It can change (in Poland owners may vote to replace it), so the reviewer records who managed the building while they lived there. No separate history table; the current manager is read from the most recent reviews.
-- Both optional. Organization ratings are calculated from review ratings, not stored ([product.md](product.md#developers-and-managing-companies)). Who links them: Q19.
+- Both optional. Organization ratings are calculated from review ratings, not stored ([product.md](product.md#developers-and-managing-companies)). Who links them: [decisions/0022](decisions/0022-linking-organizations.md).
 
 ```sql
 CREATE TABLE "organizations" (
@@ -77,6 +77,8 @@ CREATE TABLE "organizations" (
   UNIQUE (country_code, registration_id)
 );
 ```
+
+Planned with G8 ([decisions/0022](decisions/0022-linking-organizations.md)): `status` (`unconfirmed` / `confirmed`; an unconfirmed one is shown only to the author who named it), `normalized_name` (lowercase, no diacritics, no legal form; unique per country, trigram-indexed for search) and `confirmed_at`; `reviews.developer_id` for the reviewer's proposal.
 
 ## buildings
 

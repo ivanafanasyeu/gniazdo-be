@@ -26,6 +26,10 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0017](0017-map.md)                            | Map: MapLibre with our own Protomaps file, served through the app VPS                     | accepted |
 | [0018](0018-map-buildings.md)                  | Map buildings: one endpoint, grid groups at every zoom, no city layer                     | accepted |
 | [0019](0019-error-tracking.md)                 | Error tracking: Sentry cloud (EU), API errors only                                        | accepted |
+| [0020](0020-launch-countries.md)               | Launch with Poland only                                                                   | accepted |
+| [0021](0021-api-domain.md)                     | The API under `/api` on the site's domain, not a subdomain                                | accepted |
+| [0022](0022-linking-organizations.md)          | Linking organizations: reviewers name them, an admin confirms                             | accepted |
+| [0023](0023-admin-tools.md)                    | Admin work through command-line tools, no admin interface yet                             | accepted |
 
 ## Template
 

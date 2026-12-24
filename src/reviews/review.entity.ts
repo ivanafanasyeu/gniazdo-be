@@ -40,7 +40,7 @@ export const ReviewSchema = defineEntity({
 		user: p.manyToOne(UserSchema).deleteRule('cascade'),
 		building: p.manyToOne(BuildingSchema).deleteRule('no action'),
 		status: p.enum(REVIEW_STATUSES).nativeEnumName('review_status').default('published'),
-		// Not in the API until Q19. `managingCompany` is the rating.
+		// Not in the API until G8 (decisions/0022). `managingCompany` is the rating.
 		managedBy: p
 			.manyToOne(OrganizationSchema)
 			.fieldName('managing_company_id')

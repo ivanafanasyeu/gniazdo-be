@@ -14,7 +14,7 @@ The DSA applies from the first day reviews are **public**. A closed demo is fine
 
 - No personal data: no neighbour names, flat numbers tied to people, phone numbers, emails.
 - No reviews of private landlords as persons, no landlord names.
-- Developers and managing companies may be named and rated.
+- Developers and managing companies may be named and rated. A company name typed by a reviewer is shown only to them until an admin confirms it is a company, not a person ([decisions/0022](decisions/0022-linking-organizations.md)).
 
 ## Moderation
 
@@ -66,7 +66,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 ## Go-live checklist
 
 - [ ] Report button on every review
-- [ ] `reports` table, admin tool to resolve reports
+- [ ] `reports` table, admin commands to resolve reports ([decisions/0023](decisions/0023-admin-tools.md))
 - [ ] Statement of reasons sent to authors
 - [ ] Automatic holding of suspicious reviews
 - [ ] `/documents`: T&C with moderation rules and review content rules

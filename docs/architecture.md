@@ -26,7 +26,7 @@ MVP builds only the domain services and `/api`.
 
 ## Connections
 
-- **gniazdo-fe ↔ gniazdo-be:** `/api`, sessions in http-only cookies. Domain setup (subdomain vs Astro proxy) is Q15.
+- **gniazdo-fe ↔ gniazdo-be:** `/api` on the site's domain (no subdomain), sessions in http-only cookies, no CORS ([decisions/0021](decisions/0021-api-domain.md)). The browser's calls reach the API through the reverse proxy (in development, the Astro dev server); pages rendered on the server call it at `API_URL`.
 - **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
   - Built from the controllers: request and response shapes are the same Zod schemas that validate requests (`@Body({ schema })`, `@ApiOkResponse({ standardSchema })`), named with `.meta({ id })`. No hand-written DTO classes.
   - Committed as `openapi.json` (`pnpm openapi:export`); an e2e test fails when it is stale, so every contract change shows in the diff. Served at `/api/docs` (UI) and `/api/docs-json` outside production only: `/api` is internal ([decisions/0007](decisions/0007-api-structure.md)).
@@ -60,7 +60,7 @@ POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email w
 - **Password reset:** the account lookup and the email happen after the answer, so neither the answer nor its timing reveals who has an account. A new request doesn't cancel earlier links, or a stranger could keep breaking the owner's. A reset cancels the other reset links and any pending account deletion link (whoever knew the old password may have asked for it), and verifies the email, because the link proved the mailbox. It doesn't sign in.
 - **New passwords:** 15–128 characters of any kind, checked only when a password is chosen.
 - **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.
-- **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted (Q15).
+- **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted ([decisions/0021](decisions/0021-api-domain.md)).
 
 ## Errors and logs
 
@@ -86,7 +86,7 @@ Code: `src/rate-limit/`. `@nestjs/throttler` with counters in memory, which is r
 
 Over a limit: 429 `TOO_MANY_REQUESTS` with `Retry-After` in seconds. IPv6 addresses are counted per /64, which is what one household usually gets.
 
-**Visitor address.** Every request reaches the API through the frontend server (Q15), so without help all visitors would share one limit. The frontend server forwards the visitor's address in `X-Forwarded-For`. The API reads it only from the proxies listed in `TRUSTED_PROXIES`: IPs, CIDR ranges or `loopback`/`linklocal`/`uniquelocal`, never a hop count. With a hop count, Express takes an address from the header whoever connects, so a visitor reaching the API directly could choose their own. Empty means no one is trusted and the connecting address counts. List every proxy between the visitor and the API: the reverse proxy and the frontend server.
+**Visitor address.** Every request reaches the API through the reverse proxy or the frontend server ([decisions/0021](decisions/0021-api-domain.md)), so without help all visitors would share one limit. The frontend server forwards the visitor's address in `X-Forwarded-For`. The API reads it only from the proxies listed in `TRUSTED_PROXIES`: IPs, CIDR ranges or `loopback`/`linklocal`/`uniquelocal`, never a hop count. With a hop count, Express takes an address from the header whoever connects, so a visitor reaching the API directly could choose their own. Empty means no one is trusted and the connecting address counts. List every proxy between the visitor and the API: the reverse proxy and the frontend server.
 
 ## Geocoding
 
@@ -219,10 +219,15 @@ Photon VPS:                                            Photon (OSM extract), not
 ```
 
 - The app VPS runs `docker-compose.yml`'s services: `db` → `migrate` → `app` (migrations as a release step, never on boot).
+- The reverse proxy serves one domain for every country: `/api/*` goes to the API, everything else to the frontend server ([decisions/0021](decisions/0021-api-domain.md)).
 - Photon gets its own server: much more RAM and disk than the API, its own update schedule, and re-indexing can't slow the API. `PHOTON_URL` is its private address.
 - The map file sits in object storage from the same provider and is served by the app VPS's reverse proxy ([Map](#map)).
 - Production secrets live only on the app VPS, in a root-owned env file passed with `docker compose --env-file` ([SECURITY.md](../SECURITY.md)).
-- Backups of the database are encrypted and stored off the VPS. Logs: Q20. Domain setup: Q15. Mail provider: Q21.
+- Backups of the database are encrypted and stored off the VPS. Logs: Q20. Mail provider: Q21.
+
+## Admin
+
+No admin routes, roles or pages ([decisions/0023](decisions/0023-admin-tools.md)). Admin actions are commands, `pnpm admin <command>`, that start the app's modules without the HTTP server and reuse its services and mailer; in production they run over SSH on the app VPS. Data is read with a PostgreSQL client through an SSH tunnel and a read-only role. The first commands come with reports (G11) and organizations (G8, [decisions/0022](decisions/0022-linking-organizations.md)).
 
 ## Caching (later, only if needed)
 

@@ -48,7 +48,7 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
 		.setTitle('gniazdo API')
 		.setDescription('Internal BFF for gniazdo-fe. Errors share the `ErrorResponse` body.')
 		.setVersion(version)
-		// Same origin as the frontend (Astro proxy, Q15).
+		// Same origin as the frontend (decisions/0021).
 		.addServer('/')
 		.addCookieAuth('__Host-sid', { type: 'apiKey', in: 'cookie' }, SESSION_SECURITY)
 		.build();
