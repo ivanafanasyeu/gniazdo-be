@@ -60,7 +60,7 @@ POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email w
 - **Password reset:** the account lookup and the email happen after the answer, so neither the answer nor its timing reveals who has an account. A new request doesn't cancel earlier links, or a stranger could keep breaking the owner's. A reset cancels the other reset links and any pending account deletion link (whoever knew the old password may have asked for it), and verifies the email, because the link proved the mailbox. It doesn't sign in.
 - **New passwords:** 15–128 characters of any kind, checked only when a password is chosen.
 - **Mail:** a `Mailer` interface. Locally Mailpit (`pnpm mail:up`, inbox at http://localhost:8025); tests use an in-memory mailer. Production provider: Q21.
-- **Cross-site requests:** a cookie on a cross-origin write counts as no session, and sign-in from another site is refused; `WEB_APP_URL`'s origin is trusted ([decisions/0021](decisions/0021-api-domain.md)).
+- **Cross-site requests:** refused for every write before it reaches the app ([Security](#security)). On top of that, a cookie on a cross-origin write counts as no session; `WEB_APP_URL`'s origin is trusted ([decisions/0021](decisions/0021-api-domain.md)).
 
 ## Errors and logs
 
@@ -69,6 +69,15 @@ POST /api/auth/forgot-password ─▶ 204 always; if the account exists, email w
 - **Structured logs** with Pino (`src/logger/`): JSON, pretty in development. A request is logged as method, path (no query string), status, duration, request id and, when signed in, the user id; no headers, bodies or IP addresses. Auth events (sign-in, sign-out, email verified, password reset) are logged with ids only. ORM query logs (development only) show SQL without values. Emails, passwords and tokens are redacted if app code logs them anyway ([compliance.md](compliance.md#logs)). `/health` and `/ready` are not logged.
 - **Error tracking** with Sentry (`src/observability/`, [decisions/0019](decisions/0019-error-tracking.md)): every error that ends as a 5xx, and every crash, goes to Sentry with its stack trace, method and path, `requestId` and, when signed in, the user id. 4xx are not reported. Nothing else about the request or the user is sent ([compliance.md](compliance.md#error-tracking)). Off unless `SENTRY_DSN` is set.
 - **Later:** request performance metrics (TODO.md).
+
+## Security
+
+Code: `configureApp` in `src/app.setup.ts`, with Nest's built-in protections, so no helmet or CSRF package.
+
+- **Cross-site writes** (`app.enableCsrfProtection()`): a POST, PUT, PATCH or DELETE is refused with 403 when the browser reports it as coming from another site (`Sec-Fetch-Site`), or, without that header, when its `Origin` doesn't match the host. `WEB_APP_URL`'s origin is trusted. Reads, and clients that send neither header (curl, the frontend's server-side calls), pass. No tokens: every current browser sends these headers. It covers public routes too (sign-up, forgot-password), where a session check alone wouldn't help. The check runs before any middleware, so a refused request gets the common error body but no request id, and isn't in the request log.
+- **No CORS**: the site and the API share one domain ([decisions/0021](decisions/0021-api-domain.md)), so the API sends no `Access-Control-*` headers.
+- **Response headers** (`app.useSecurityHeaders()`, helmet's set and defaults) on every response, errors included: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (the API serves JSON only), `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Cross-Origin-Resource-Policy: same-origin` and the rest of helmet's defaults; no `X-Powered-By`. Swagger UI (`/api/docs`, outside production) gets a policy that lets it load its own scripts and styles.
+- The site's own Content-Security-Policy is set by the frontend (Astro).
 
 ## Rate limiting
 
