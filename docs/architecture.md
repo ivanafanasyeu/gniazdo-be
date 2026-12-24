@@ -114,7 +114,15 @@ The frontend's map page: MapLibre GL JS in the browser draws a Protomaps file (P
 | Production  | The supported countries, cut to their borders, in S3-compatible object storage from the VPS provider, served through the app VPS's reverse proxy (range requests). Visitors reach only our domain |
 | Development | Poland, a local file outside the image and git                                                                                                                                                    |
 
-Reviewed buildings come from the API and are drawn over the map. Planned endpoints (frontend G5): cities of a country, and buildings in a map area, limited and grouped when zoomed out. The visitor's exact position stays in the browser: the API gets only the visible area.
+Reviewed buildings come from the API and are drawn over the map ([decisions/0018](decisions/0018-map-buildings.md)). The visitor's exact position stays in the browser: the API gets only the visible area.
+
+Code: `src/map/`. `GET map/buildings?bbox=west,south,east,north&zoom=` (public):
+
+- Only buildings with a published review, in any country.
+- Up to 200 in the area: each building with its id, position, address, overall score (as on the building page) and number of published reviews.
+- More: groups on a grid of 360 / 2^(zoom+2) degrees, a quarter of a map tile. The area is widened to whole cells, so the same view gets the same answer. A cell with one building returns the building; a group has a count, its buildings' mean position and bounds, and no score.
+- `zoom` is a whole number 0–22. An area more than 64 cells wide or tall for its zoom is refused (400), as is one crossing the antimeridian.
+- The area is a lat/lng rectangle compared as geometry, served by `idx_buildings_location_geom`.
 
 ## Address search and building lookup
 

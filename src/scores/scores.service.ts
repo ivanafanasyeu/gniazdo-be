@@ -11,17 +11,31 @@ type ScoresRow = { reviewCount: number; overall: number | null } & Record<string
 export class ScoresService {
 	constructor(private readonly em: EntityManager) {}
 
-	async forBuilding(buildingId: string): Promise<Scores> {
+	/**
+	 * The overall score as an SQL expression over aggregated review rows (`alias` is the reviews
+	 * table), so a query that groups by building gives the same number as `forBuilding()`.
+	 */
+	overallSql(alias = 'reviews'): string {
+		const averages = this.ratingColumns()
+			.map(({ column }) => `avg(${alias}.${column})`)
+			.join(', ');
+		return `round((select avg(average) from unnest(array[${averages}]) average), 1)::float8`;
+	}
+
+	private ratingColumns() {
 		const { properties } = this.em.getMetadata().get(ReviewSchema);
-		const columns = RATING_KEYS.map((key) => ({ key, column: properties[key].fieldNames[0] }));
-		const averages = columns.map(({ column }) => `avg(${column})`).join(', ');
+		return RATING_KEYS.map((key) => ({ key, column: properties[key].fieldNames[0] }));
+	}
+
+	async forBuilding(buildingId: string): Promise<Scores> {
+		const columns = this.ratingColumns();
 		const perRating = columns.map(
 			({ key, column }) =>
 				`round(avg(${column}), 1)::float8 as "${key}Average", count(${column})::int as "${key}Count"`,
 		);
 		const [row] = await this.em.execute<ScoresRow[]>(
 			`select count(*)::int as "reviewCount",
-				round((select avg(average) from unnest(array[${averages}]) average), 1)::float8 as overall,
+				${this.overallSql()} as overall,
 				${perRating.join(', ')}
 			from reviews
 			where building_id = ? and status = 'published'`,

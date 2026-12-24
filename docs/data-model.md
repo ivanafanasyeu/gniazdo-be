@@ -136,6 +136,8 @@ ALTER TABLE buildings ADD COLUMN address_search text
 CREATE INDEX idx_buildings_address_search ON buildings USING GIN(address_search gin_trgm_ops);
 CREATE INDEX idx_buildings_country ON buildings(country_code);
 CREATE INDEX idx_buildings_location ON buildings USING GIST(location);
+-- The map's area is a lat/lng rectangle, compared as geometry (decisions/0018)
+CREATE INDEX idx_buildings_location_geom ON buildings USING GIST((location::geometry));
 ```
 
 ## reviews

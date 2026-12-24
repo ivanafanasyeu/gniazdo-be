@@ -38,6 +38,12 @@ export const BuildingSchema = defineEntity({
 				'create index "idx_buildings_address_search" on "buildings" using gin ("address_search" gin_trgm_ops)',
 		},
 		{ name: 'idx_buildings_location', properties: ['location'], type: 'gist' },
+		// The map compares boxes as geometry (src/map/map.service.ts).
+		{
+			name: 'idx_buildings_location_geom',
+			expression:
+				'create index "idx_buildings_location_geom" on "buildings" using gist (("location"::geometry))',
+		},
 	],
 });
 

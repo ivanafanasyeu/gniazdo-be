@@ -1699,6 +1699,83 @@
 					"search"
 				]
 			}
+		},
+		"/api/map/buildings": {
+			"get": {
+				"operationId": "buildings",
+				"parameters": [
+					{
+						"name": "bbox",
+						"required": true,
+						"in": "query",
+						"description": "west,south,east,north in degrees, as MapLibre `getBounds().toArray().flat()`",
+						"schema": {
+							"description": "west,south,east,north in degrees, as MapLibre `getBounds().toArray().flat()`",
+							"example": "20.85,52.10,21.27,52.37",
+							"type": "string"
+						}
+					},
+					{
+						"name": "zoom",
+						"required": true,
+						"in": "query",
+						"description": "The map's zoom, rounded down",
+						"schema": {
+							"description": "The map's zoom, rounded down",
+							"example": 12,
+							"type": "string",
+							"pattern": "^\\d{1,2}$"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Up to 200 buildings; above that, groups on a grid with single buildings kept",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MapBuildings"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{}
+				],
+				"summary": "Reviewed buildings in a map area, grouped where there are many",
+				"tags": [
+					"map"
+				]
+			}
 		}
 	},
 	"info": {
@@ -3065,6 +3142,156 @@
 					"incomplete"
 				],
 				"additionalProperties": false
+			},
+			"MapBuildings": {
+				"type": "object",
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"oneOf": [
+								{
+									"$ref": "#/components/schemas/MapBuilding"
+								},
+								{
+									"$ref": "#/components/schemas/MapGroup"
+								}
+							]
+						}
+					}
+				},
+				"required": [
+					"items"
+				],
+				"additionalProperties": false
+			},
+			"MapBuilding": {
+				"type": "object",
+				"properties": {
+					"type": {
+						"type": "string",
+						"enum": [
+							"building"
+						]
+					},
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					},
+					"location": {
+						"type": "object",
+						"properties": {
+							"lat": {
+								"type": "number",
+								"minimum": -90,
+								"maximum": 90
+							},
+							"lng": {
+								"type": "number",
+								"minimum": -180,
+								"maximum": 180
+							}
+						},
+						"required": [
+							"lat",
+							"lng"
+						],
+						"additionalProperties": false
+					},
+					"address": {
+						"type": "string"
+					},
+					"score": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 5,
+						"description": "The building's overall score, as `Scores.overall`, 1 decimal"
+					},
+					"reviewCount": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 9007199254740991,
+						"description": "Published reviews"
+					}
+				},
+				"required": [
+					"type",
+					"id",
+					"location",
+					"address",
+					"score",
+					"reviewCount"
+				],
+				"additionalProperties": false
+			},
+			"MapGroup": {
+				"type": "object",
+				"properties": {
+					"type": {
+						"type": "string",
+						"enum": [
+							"group"
+						]
+					},
+					"location": {
+						"type": "object",
+						"properties": {
+							"lat": {
+								"type": "number",
+								"minimum": -90,
+								"maximum": 90
+							},
+							"lng": {
+								"type": "number",
+								"minimum": -180,
+								"maximum": 180
+							}
+						},
+						"required": [
+							"lat",
+							"lng"
+						],
+						"additionalProperties": false,
+						"description": "Mean position of its buildings"
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 2,
+						"maximum": 9007199254740991,
+						"description": "Reviewed buildings in the group"
+					},
+					"bounds": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "number"
+								},
+								{
+									"type": "number"
+								},
+								{
+									"type": "number"
+								},
+								{
+									"type": "number"
+								}
+							]
+						},
+						"minItems": 4,
+						"maxItems": 4,
+						"description": "west, south, east, north of its buildings, for zooming to them"
+					}
+				},
+				"required": [
+					"type",
+					"location",
+					"count",
+					"bounds"
+				],
+				"additionalProperties": false,
+				"description": "Never has a score, so a count is not read as one"
 			}
 		}
 	}

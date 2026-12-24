@@ -24,6 +24,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0015](0015-building-scores.md)                | Building scores are plain averages, calculated when read                                  | accepted |
 | [0016](0016-account-deletion-and-passwords.md) | Deletion by emailed link, unverified accounts expire, 15-character passwords; amends 0011 | accepted |
 | [0017](0017-map.md)                            | Map: MapLibre with our own Protomaps file, served through the app VPS                     | accepted |
+| [0018](0018-map-buildings.md)                  | Map buildings: one endpoint, grid groups at every zoom, no city layer                     | accepted |
 
 ## Template
 
