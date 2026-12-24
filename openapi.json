@@ -238,7 +238,7 @@
 						}
 					},
 					"400": {
-						"description": "VALIDATION_FAILED",
+						"description": "VALIDATION_FAILED or PASSWORD_TOO_COMMON",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -615,7 +615,7 @@
 						"description": "Password changed; every session is signed out and the email counts as verified"
 					},
 					"400": {
-						"description": "VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)",
+						"description": "VALIDATION_FAILED or PASSWORD_TOO_COMMON (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)",
 						"content": {
 							"application/json": {
 								"schema": {

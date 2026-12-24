@@ -38,8 +38,19 @@ import {
 	type VerifyEmail,
 	verifyEmailSchema,
 } from './auth.schemas.js';
+import { CommonPasswords } from './common-passwords.js';
 import { CredentialsService } from './credentials.service.js';
 import { Public } from './public.decorator.js';
+
+/** A separate code, because the frontend can't check the list itself. */
+function passwordTooCommon(): BadRequestException {
+	const payload: ErrorPayload = {
+		message: 'This password is on a list of leaked passwords',
+		code: 'PASSWORD_TOO_COMMON',
+		details: [{ path: 'password', message: 'On a list of leaked passwords' }],
+	};
+	return new BadRequestException(payload);
+}
 
 function invalidToken(): BadRequestException {
 	const payload: ErrorPayload = {
@@ -57,6 +68,7 @@ export class AuthController {
 		private readonly signInService: SignInService,
 		private readonly emailVerification: EmailVerificationService,
 		private readonly passwordReset: PasswordResetService,
+		private readonly commonPasswords: CommonPasswords,
 	) {}
 
 	@Public()
@@ -68,11 +80,13 @@ export class AuthController {
 		description: 'Sets the session cookie',
 	})
 	@ApiErrorResponses({
-		400: 'VALIDATION_FAILED',
+		400: 'VALIDATION_FAILED or PASSWORD_TOO_COMMON',
 		403: 'Sign-up from another site',
 		409: 'EMAIL_TAKEN',
 	})
 	async signUp(@Body({ schema: signUpSchema }) body: SignUp): Promise<UserResponse> {
+		// Before the email check, so the answer doesn't say whether the email has an account.
+		if (this.commonPasswords.has(body.password)) throw passwordTooCommon();
 		const user = await this.credentials.register(body);
 		await this.signInService.signIn(user.id, { method: 'password' });
 		await this.emailVerification.send(user);
@@ -163,9 +177,10 @@ export class AuthController {
 		description: 'Password changed; every session is signed out and the email counts as verified',
 	})
 	@ApiErrorResponses({
-		400: 'VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)',
+		400: 'VALIDATION_FAILED or PASSWORD_TOO_COMMON (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since)',
 	})
 	async resetPassword(@Body({ schema: resetPasswordSchema }) body: ResetPassword): Promise<void> {
+		if (this.commonPasswords.has(body.password)) throw passwordTooCommon();
 		if (!(await this.passwordReset.reset(body.token, body.password))) throw invalidToken();
 	}
 }

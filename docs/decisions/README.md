@@ -30,6 +30,7 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0021](0021-api-domain.md)                     | The API under `/api` on the site's domain, not a subdomain                                | accepted |
 | [0022](0022-linking-organizations.md)          | Linking organizations: reviewers name them, an admin confirms                             | accepted |
 | [0023](0023-admin-tools.md)                    | Admin work through command-line tools, no admin interface yet                             | accepted |
+| [0024](0024-leaked-passwords.md)               | Refuse leaked passwords from a local list; amends 0016                                    | accepted |
 
 ## Template
 

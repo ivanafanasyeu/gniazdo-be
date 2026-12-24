@@ -9,7 +9,7 @@
 
 # Later (post-MVP)
 
-- Refuse common and leaked passwords, with their own error code (e.g. a hashed list from SecLists)
+- ~~Refuse common and leaked passwords~~ (docs/decisions/0024)
 - Area data layer (docs/product.md#what-gets-rated): `building_area_metrics` (source, measured_at, values), refreshed by a scheduled job. Sources:
   - Transport stops, amenities: OSM
   - Transport frequency: GTFS feeds via Mobility Database / Transitland

@@ -12,6 +12,7 @@ import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountController } from './account.controller.js';
 import { AuthEventsLogger } from './auth-events.logger.js';
 import { AuthController } from './auth.controller.js';
+import { CommonPasswords } from './common-passwords.js';
 import { CredentialsService } from './credentials.service.js';
 import { EmailVerification } from './email-verification.handler.js';
 import { PasswordReset } from './password-reset.handler.js';
@@ -53,6 +54,7 @@ import { PostgresAuthStore } from './storage/postgres-auth.store.js';
 	providers: [
 		PostgresAuthStore,
 		SessionAuth,
+		CommonPasswords,
 		CredentialsService,
 		AccountDeletionService,
 		EmailVerification,

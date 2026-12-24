@@ -192,6 +192,16 @@ describe('Auth (e2e)', () => {
 		expect(JSON.stringify(res.body)).not.toContain('short');
 	});
 
+	it('sign-up refuses a leaked password, before saying whether the email is taken', async () => {
+		const { email } = await signUp();
+		const res = await http()
+			.post('/api/auth/sign-up')
+			.send({ email, password: 'Correct Horse Battery Staple' })
+			.expect(400);
+		expect(res.body.code).toBe('PASSWORD_TOO_COMMON');
+		expect(res.body.details).toEqual([{ path: 'password', message: expect.any(String) }]);
+	});
+
 	it('wrong password and unknown email get the same answer', async () => {
 		const { email } = await signUp();
 		const wrong = await http()
@@ -394,6 +404,14 @@ describe('Auth (e2e)', () => {
 			const res = await reset(token).expect(400);
 			expect(res.body.code).toBe('INVALID_TOKEN');
 		}
+
+		it('refuses a leaked password and keeps the link usable', async () => {
+			const { email } = await signUpVerified();
+			const token = await resetToken(email);
+			const res = await reset(token, 'correcthorsebatterystaple').expect(400);
+			expect(res.body.code).toBe('PASSWORD_TOO_COMMON');
+			await reset(token).expect(204);
+		});
 
 		it('sets the new password, signs out every session and works once', async () => {
 			const { email, cookie } = await signUpVerified();
