@@ -5,6 +5,7 @@ import { EmailTokenSchema, SessionSchema } from '../auth/storage/auth-storage.en
 import { BuildingSchema } from '../buildings/building.entity.js';
 import type { Env } from '../config/env.js';
 import { OrganizationSchema } from '../organizations/organization.entity.js';
+import { ReportSchema } from '../reports/report.entity.js';
 import { ReviewRevisionSchema, ReviewSchema } from '../reviews/review.entity.js';
 import { UserSchema } from '../users/user.entity.js';
 
@@ -27,6 +28,7 @@ export function createOrmConfig(env: DbEnv) {
 			BuildingSchema,
 			ReviewSchema,
 			ReviewRevisionSchema,
+			ReportSchema,
 		],
 		extensions: [Migrator],
 		migrations: {

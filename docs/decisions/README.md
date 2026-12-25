@@ -31,6 +31,8 @@ Numbers are never reused; gaps are decisions that were folded into living docs.
 | [0022](0022-linking-organizations.md)          | Linking organizations: reviewers name them, an admin confirms                             | accepted |
 | [0023](0023-admin-tools.md)                    | Admin work through command-line tools, no admin interface yet                             | accepted |
 | [0024](0024-leaked-passwords.md)               | Refuse leaked passwords from a local list; amends 0016                                    | accepted |
+| [0025](0025-reports.md)                        | Reports: anyone can report, one decision per review, no moderator hold                    | accepted |
+| [0026](0026-api-client.md)                     | The frontend's API client: openapi-typescript and openapi-fetch                           | accepted |
 
 ## Template
 

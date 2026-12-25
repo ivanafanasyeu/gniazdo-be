@@ -31,6 +31,7 @@
 		"db:migration:create:blank": "mikro-orm migration:create --blank",
 		"docker:up": "docker compose up --build",
 		"sentry:check": "tsx src/observability/sentry-check.ts",
+		"admin": "node --enable-source-maps dist/admin/main.js",
 		"openapi:export": "nest build && node dist/openapi/export.js"
 	},
 	"dependencies": {

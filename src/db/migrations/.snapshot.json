@@ -607,6 +607,289 @@
 			"comment": null
 		},
 		{
+			"name": "reports",
+			"schema": "public",
+			"columns": {
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamptz(6)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": 6,
+					"precision": null,
+					"scale": null,
+					"default": "now()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "datetime"
+				},
+				"details": {
+					"name": "details",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "text"
+				},
+				"ground": {
+					"name": "ground",
+					"type": "report_reason",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": ["personal_data", "defamation", "fake", "spam", "other"],
+					"mappedType": "enum",
+					"nativeEnumName": "report_reason"
+				},
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": true,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": "gen_random_uuid()",
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"reason": {
+					"name": "reason",
+					"type": "report_reason",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": ["personal_data", "defamation", "fake", "spam", "other"],
+					"mappedType": "enum",
+					"nativeEnumName": "report_reason"
+				},
+				"reporter_email": {
+					"name": "reporter_email",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "text"
+				},
+				"reporter_language": {
+					"name": "reporter_language",
+					"type": "varchar(5)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": 5,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "string"
+				},
+				"reporter_user_id": {
+					"name": "reporter_user_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"resolved_at": {
+					"name": "resolved_at",
+					"type": "timestamptz(6)",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": 6,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "datetime"
+				},
+				"review_id": {
+					"name": "review_id",
+					"type": "uuid",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "uuid"
+				},
+				"statement_of_reasons": {
+					"name": "statement_of_reasons",
+					"type": "text",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": true,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": null,
+					"comment": null,
+					"collation": null,
+					"enumItems": [],
+					"mappedType": "text"
+				},
+				"status": {
+					"name": "status",
+					"type": "report_status",
+					"unsigned": false,
+					"autoincrement": false,
+					"primary": false,
+					"nullable": false,
+					"unique": false,
+					"length": null,
+					"precision": null,
+					"scale": null,
+					"default": "'open'",
+					"comment": null,
+					"collation": null,
+					"enumItems": ["open", "resolved_kept", "resolved_removed"],
+					"mappedType": "enum",
+					"nativeEnumName": "report_status"
+				}
+			},
+			"indexes": [
+				{
+					"columnNames": [],
+					"composite": false,
+					"constraint": false,
+					"keyName": "idx_reports_open",
+					"primary": false,
+					"unique": false,
+					"expression": "create index \"idx_reports_open\" on \"reports\" (\"review_id\", \"created_at\") where \"status\" = 'open'"
+				},
+				{
+					"columnNames": ["id"],
+					"composite": false,
+					"constraint": true,
+					"keyName": "reports_pkey",
+					"primary": true,
+					"unique": true
+				},
+				{
+					"columnNames": [],
+					"composite": false,
+					"constraint": false,
+					"keyName": "uniq_reports_open_reporter",
+					"primary": false,
+					"unique": true,
+					"expression": "create unique index \"uniq_reports_open_reporter\" on \"reports\" (\"review_id\", \"reporter_user_id\") where \"status\" = 'open'"
+				}
+			],
+			"checks": [
+				{
+					"name": "reports_details_check",
+					"expression": "char_length(details) <= 2000",
+					"definition": "check (char_length(details) <= 2000)"
+				},
+				{
+					"name": "reports_ground_check",
+					"expression": "(status = 'resolved_removed') = (ground is not null)",
+					"definition": "check ((status = 'resolved_removed') = (ground is not null))"
+				},
+				{
+					"name": "reports_reporter_email_check",
+					"expression": "reporter_email is null or reporter_user_id is null",
+					"definition": "check (reporter_email is null or reporter_user_id is null)"
+				},
+				{
+					"name": "reports_resolved_check",
+					"expression": "(status = 'open') = (resolved_at is null and statement_of_reasons is null)",
+					"definition": "check ((status = 'open') = (resolved_at is null and statement_of_reasons is null))"
+				}
+			],
+			"triggers": [],
+			"foreignKeys": {
+				"reports_reporter_user_id_foreign": {
+					"columnNames": ["reporter_user_id"],
+					"constraintName": "reports_reporter_user_id_foreign",
+					"localTableName": "public.reports",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.users",
+					"deleteRule": "set null"
+				},
+				"reports_review_id_foreign": {
+					"columnNames": ["review_id"],
+					"constraintName": "reports_review_id_foreign",
+					"localTableName": "public.reports",
+					"referencedColumnNames": ["id"],
+					"referencedTableName": "public.reviews",
+					"deleteRule": "cascade"
+				}
+			},
+			"comment": null
+		},
+		{
 			"name": "review_revisions",
 			"schema": "public",
 			"columns": {
@@ -1596,6 +1879,16 @@
 			"name": "building_side",
 			"schema": "public",
 			"items": ["n", "s", "e", "w"]
+		},
+		"report_reason": {
+			"name": "report_reason",
+			"schema": "public",
+			"items": ["personal_data", "defamation", "fake", "spam", "other"]
+		},
+		"report_status": {
+			"name": "report_status",
+			"schema": "public",
+			"items": ["open", "resolved_kept", "resolved_removed"]
 		},
 		"resident_type": {
 			"name": "resident_type",

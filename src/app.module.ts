@@ -13,6 +13,7 @@ import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { MapModule } from './map/map.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { SearchModule } from './search/search.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module.js';
 		AuthModule,
 		BuildingsModule,
 		ReviewsModule,
+		ReportsModule,
 		SearchModule,
 		MapModule,
 	],

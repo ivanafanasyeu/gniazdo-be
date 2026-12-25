@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
 	/** Password check and a mail (DELETE /api/me). */
 	deleteAccount: limit(5, HOUR),
 	postReview: limit(20, HOUR),
+	/** Can send mail to an address the visitor types in. */
+	report: limit(10, HOUR),
 	/** Can reach the geocoder, which has its own limits (decisions/0012). */
 	geocoder: limit(60, MINUTE),
 };

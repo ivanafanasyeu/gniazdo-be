@@ -222,7 +222,7 @@ Why: an audit trail for moderation and defamation disputes, and against editing 
 Hard delete, nothing kept ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 
 - Deleting a review deletes its revisions, reports and verifications (cascade). The building stays, also without reviews: it holds only a public address, and links to it keep working.
-- Deleting a user deletes their reviews (and everything above), verifications, sessions and email tokens.
+- Deleting a user deletes their reviews (and everything above), verifications, sessions and email tokens. Reports they made on other reviews stay, without the link to the account.
 - Users still unverified 7 days after sign-up are deleted automatically ([decisions/0016](decisions/0016-account-deletion-and-passwords.md)).
 
 ## api_keys
@@ -257,22 +257,38 @@ CREATE TABLE "verifications" (
 );
 ```
 
-## reports (before go-live)
+## reports
+
+A report of a review, and the decision on it ([decisions/0025](decisions/0025-reports.md)). Why it looks like this:
+
+- **Anyone can report** (DSA Art. 16): `reporter_user_id` is NULL when signed out. A signed-out reporter may leave `reporter_email` and `reporter_language` to hear the decision; the email is cleared once it has been sent.
+- **One decision per review:** resolving one report resolves every open report on that review, with the same `statement_of_reasons`. `ground` is set only on removal and may differ from the reporter's `reason`.
+- **One open report per signed-in user and review** (partial unique index). After a decision a new report is a new case.
+- Deleted with its review. A reporter's account deletion keeps the report without the link: the decision still has to be made.
 
 ```sql
+CREATE TYPE report_reason AS ENUM ('personal_data','defamation','fake','spam','other');
 CREATE TYPE report_status AS ENUM ('open','resolved_kept','resolved_removed');
 
 CREATE TABLE "reports" (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
-  reporter_user_id UUID REFERENCES users(id) ON DELETE SET NULL,  -- NULL = anonymous / not logged in
-  reason text NOT NULL,                    -- enum later: personal_data, defamation, fake, spam, other
-  details text,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  review_id uuid NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  reporter_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  reporter_email text,                     -- signed out only; cleared once the decision is sent
+  reporter_language varchar(5),
+  reason report_reason NOT NULL,
+  details text CHECK (char_length(details) <= 2000),
   status report_status NOT NULL DEFAULT 'open',
-  statement_of_reasons text,               -- sent to the review author (DSA Art. 17)
+  ground report_reason,                    -- removals only
+  statement_of_reasons text,               -- to the reporters; to the author on removal (DSA Art. 17)
   created_at timestamptz NOT NULL DEFAULT now(),
-  resolved_at timestamptz
+  resolved_at timestamptz,
+  CHECK (reporter_email IS NULL OR reporter_user_id IS NULL),
+  CHECK ((status = 'open') = (resolved_at IS NULL AND statement_of_reasons IS NULL)),
+  CHECK ((status = 'resolved_removed') = (ground IS NOT NULL))
 );
+CREATE INDEX idx_reports_open ON reports (review_id, created_at) WHERE status = 'open';
+CREATE UNIQUE INDEX uniq_reports_open_reporter ON reports (review_id, reporter_user_id) WHERE status = 'open';
 ```
 
 ## Out of scope

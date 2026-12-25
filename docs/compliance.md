@@ -23,7 +23,8 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - Reviews publish immediately.
 - Automatically held (`reviews.status = 'held'`): text with an email address or phone number ([decisions/0013](decisions/0013-review-holding.md)). Only the author sees a held review, with the reason. Bursts of reviews on one building: Q22.
 - Verification is not a review status: an unverified review is published like any other, and badges come later ([decisions/0008](decisions/0008-verification.md)).
-- Anyone can report a review; the author is told why when it is hidden or removed.
+- Anyone can report a review, signed in or not ([decisions/0025](decisions/0025-reports.md)). The reporter confirms good faith; receipt and the decision are emailed if we have an address. The author never learns who reported.
+- An admin decides every open report on a review at once: keep it, or remove it (`reviews.status = 'removed'`, visible only to the author, who can still delete it). A removal emails the author a statement of reasons in their language (DSA Art. 17). There is no moderator hold.
 
 ## Laws
 
@@ -42,7 +43,8 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 ## Data deletion
 
 - User deletes a review → review, revisions and related reports/verifications are deleted immediately. GDPR allows keeping data for legal claims but does not require it; we don't keep it.
-- User deletes the account → everything linked to it is deleted.
+- User deletes the account → everything linked to it is deleted, except reports they made on other reviews, which lose the link.
+- A signed-out reporter's email → cleared once the decision has been sent to it.
 - Email not verified within 7 days of sign-up → the account is deleted automatically.
 - Residence documents → deleted after the decision, auto-deleted after ~7 days at most.
 
@@ -66,8 +68,9 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 ## Go-live checklist
 
 - [ ] Report button on every review
-- [ ] `reports` table, admin commands to resolve reports ([decisions/0023](decisions/0023-admin-tools.md))
-- [ ] Statement of reasons sent to authors
+- [x] `reports` table, admin commands to resolve reports ([decisions/0023](decisions/0023-admin-tools.md), [0025](decisions/0025-reports.md))
+- [x] Statement of reasons sent to authors
+- [ ] The sender address of our emails is a mailbox someone reads: authors and reporters contest a decision by replying
 - [ ] Automatic holding of suspicious reviews
 - [ ] `/documents`: T&C with moderation rules and review content rules
 - [ ] `/documents`: privacy policy (incl. deletion behaviour, and that the map's use of the visitor's location stays in the browser)
@@ -76,7 +79,7 @@ Hybrid ([decisions/0009](decisions/0009-moderation-and-deletion.md)):
 - [ ] Log storage and retention decided (Q20)
 - [ ] Sentry: DPA signed, EU region, retention 30 days or less, a separate production project and DSN; privacy policy names it as a processor ([decisions/0019](decisions/0019-error-tracking.md))
 - [ ] Email provider chosen, with a DPA and EU processing (Q21)
-- [x] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion and posting reviews ([architecture.md](architecture.md#rate-limiting))
+- [x] Rate limiting on sign-in, sign-up, verification resend, forgot password, account deletion, posting reviews and reporting them ([architecture.md](architecture.md#rate-limiting))
 - [ ] `TRUSTED_PROXIES` set in production to the reverse proxy and the frontend server, and the frontend server forwards the visitor's address
 - [ ] Our own Photon server running on its own VPS ([decisions/0012](decisions/0012-geocoder.md), [0014](decisions/0014-hosting.md)), OpenStreetMap attribution shown
 - [ ] Map file of the launch countries in object storage, served through our domain, OpenStreetMap attribution on the map ([decisions/0017](decisions/0017-map.md))

@@ -1612,6 +1612,113 @@
 				]
 			}
 		},
+		"/api/reviews/{id}/reports": {
+			"post": {
+				"operationId": "reportReview",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateReportRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"202": {
+						"description": "Saved for a moderator. A confirmation goes to the account’s email, or to `email` when signed out, if given.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReportReceived"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "VALIDATION_FAILED",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "OWN_REVIEW",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "REVIEW_NOT_FOUND, also when it is not published",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "REPORT_EXISTS: you already have an open report on this review",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "TOO_MANY_REQUESTS",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the limit resets",
+								"schema": {
+									"type": "integer"
+								}
+							}
+						},
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"session": []
+					},
+					{}
+				],
+				"summary": "Report a review to the moderators",
+				"tags": [
+					"reports"
+				]
+			}
+		},
 		"/api/search": {
 			"get": {
 				"operationId": "search",
@@ -3039,6 +3146,68 @@
 				"required": [
 					"items",
 					"nextCursor"
+				],
+				"additionalProperties": false
+			},
+			"CreateReportRequest": {
+				"type": "object",
+				"properties": {
+					"reason": {
+						"type": "string",
+						"enum": [
+							"personal_data",
+							"defamation",
+							"fake",
+							"spam",
+							"other"
+						]
+					},
+					"details": {
+						"description": "What is wrong and where. Required for `other`.",
+						"nullable": true,
+						"type": "string",
+						"maxLength": 2000
+					},
+					"email": {
+						"description": "Signed out only, optional: where to confirm the report and send the decision. Ignored when signed in: the account’s email is used.",
+						"nullable": true,
+						"format": "email",
+						"type": "string"
+					},
+					"language": {
+						"description": "Signed out only: the language of those emails. Default `en`.",
+						"type": "string",
+						"enum": [
+							"en",
+							"pl",
+							"uk",
+							"be"
+						]
+					},
+					"goodFaith": {
+						"type": "boolean",
+						"enum": [
+							true
+						],
+						"description": "The reporter confirms that the report is accurate and made in good faith"
+					}
+				},
+				"required": [
+					"reason",
+					"goodFaith"
+				]
+			},
+			"ReportReceived": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+					}
+				},
+				"required": [
+					"id"
 				],
 				"additionalProperties": false
 			},

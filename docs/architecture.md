@@ -27,7 +27,7 @@ MVP builds only the domain services and `/api`.
 ## Connections
 
 - **gniazdo-fe ↔ gniazdo-be:** `/api` on the site's domain (no subdomain), sessions in http-only cookies, no CORS ([decisions/0021](decisions/0021-api-domain.md)). The browser's calls reach the API through the reverse proxy (in development, the Astro dev server); pages rendered on the server call it at `API_URL`.
-- **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it (generator: Q18). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
+- **API types:** gniazdo-be generates an OpenAPI spec with `@nestjs/swagger`; gniazdo-fe generates a typed client from it with openapi-typescript and openapi-fetch ([decisions/0026](decisions/0026-api-client.md)). The spec is the single source of truth — needed because BE and FE are separate repos and can't import each other's types.
   - Built from the controllers: request and response shapes are the same Zod schemas that validate requests (`@Body({ schema })`, `@ApiOkResponse({ standardSchema })`), named with `.meta({ id })`. No hand-written DTO classes.
   - Committed as `openapi.json` (`pnpm openapi:export`); an e2e test fails when it is stale, so every contract change shows in the diff. Served at `/api/docs` (UI) and `/api/docs-json` outside production only: `/api` is internal ([decisions/0007](decisions/0007-api-structure.md)).
   - Routes need the session cookie unless marked with `src/auth/public.decorator.ts`'s `@Public()`, which also marks them anonymous in the spec.
@@ -194,6 +194,13 @@ Code: `src/reviews/`. Endpoints (under `/api`):
 
 Responses never carry the author's id or email, only `isMine`. Each has its building's address, so a list needs no extra requests.
 
+## Reports
+
+Code: `src/reports/` ([decisions/0025](decisions/0025-reports.md)).
+
+- `POST reviews/:id/reports` — anyone, signed in or not; 202. Only published reviews (404 otherwise); not your own (403); one open report per signed-in user and review (409). A confirmation goes to the account's email, or to the email a signed-out reporter typed.
+- Decisions are admin commands ([Admin](#admin)); a removal sets `reviews.status = 'removed'`, which hides the review from everyone but its author and from the scores, map and search.
+
 ## Scores
 
 Code: `src/scores/`. `GET buildings/:id` has `scores`: the number of published reviews, an overall score, and per category the average and how many rated it. Plain averages, calculated when read ([decisions/0015](decisions/0015-building-scores.md)).
@@ -236,7 +243,15 @@ Photon VPS:                                            Photon (OSM extract), not
 
 ## Admin
 
-No admin routes, roles or pages ([decisions/0023](decisions/0023-admin-tools.md)). Admin actions are commands, `pnpm admin <command>`, that start the app's modules without the HTTP server and reuse its services and mailer; in production they run over SSH on the app VPS. Data is read with a PostgreSQL client through an SSH tunnel and a read-only role. The first commands come with reports (G11) and organizations (G8, [decisions/0022](decisions/0022-linking-organizations.md)).
+No admin routes, roles or pages ([decisions/0023](decisions/0023-admin-tools.md)). Admin actions are commands, `pnpm admin <command>`, that start the app's modules without the HTTP server and reuse its services and mailer; in production they run over SSH on the app VPS. Data is read with a PostgreSQL client through an SSH tunnel and a read-only role. Code: `src/admin/`; its module loads only config, the database and what the commands use, so no HTTP server, rate limits or scheduled jobs start.
+
+The commands run the built code (`pnpm build` first; in the container, `node dist/admin/main.js`):
+
+- `pnpm admin reports:list [--all]` — open reports grouped by review.
+- `pnpm admin reports:show <report-id>` — the report, the review's text, its author's language and its other reports.
+- `pnpm admin reports:resolve <report-id> --keep --reason "…"` or `--remove --ground <reason> --reason "…"` — decides every open report on the review and sends the emails ([decisions/0025](decisions/0025-reports.md)). Exits with 1 and names any email that failed; the decision is saved either way.
+
+Organization commands come with G8 ([decisions/0022](decisions/0022-linking-organizations.md)).
 
 ## Caching (later, only if needed)
 
