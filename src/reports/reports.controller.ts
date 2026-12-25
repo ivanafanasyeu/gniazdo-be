@@ -43,6 +43,6 @@ export class ReportsController {
 		@Param('id', { schema: z.uuid() }) id: string,
 		@Body({ schema: createReportSchema }) body: CreateReport,
 	): Promise<ReportReceived> {
-		return { id: await this.reports.create(id, body, user) };
+		return this.reports.create(id, body, user);
 	}
 }

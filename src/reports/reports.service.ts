@@ -42,7 +42,11 @@ export class ReportsService {
 		private readonly mailer: Mailer,
 	) {}
 
-	async create(reviewId: string, input: CreateReport, reporter: User | null): Promise<string> {
+	async create(
+		reviewId: string,
+		input: CreateReport,
+		reporter: User | null,
+	): Promise<{ id: string; confirmationSent: boolean }> {
 		const em = this.em.fork();
 		const review = await em.findOne(
 			ReviewSchema,
@@ -84,18 +88,18 @@ export class ReportsService {
 		}
 
 		const to = reporter ?? (email ? { email, language: input.language ?? 'en' } : null);
-		if (to) {
+		if (!to) return { id: report.id, confirmationSent: false };
+		try {
+			await this.mailer.send({
+				to: to.email,
+				...reportReceivedMessage(to.language, { address: review.building.address }),
+			});
+			return { id: report.id, confirmationSent: true };
+		} catch (error) {
 			// The report is saved and counts; a lost confirmation must not turn it into an error.
-			await this.mailer
-				.send({
-					to: to.email,
-					...reportReceivedMessage(to.language, { address: review.building.address }),
-				})
-				.catch((error: unknown) =>
-					this.logger.error({ err: error, reportId: report.id }, 'Report confirmation not sent'),
-				);
+			this.logger.error({ err: error, reportId: report.id }, 'Report confirmation not sent');
+			return { id: report.id, confirmationSent: false };
 		}
-		return report.id;
 	}
 
 	async list(options: { all: boolean }): Promise<ReportEntity[]> {

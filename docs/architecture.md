@@ -198,7 +198,7 @@ Responses never carry the author's id or email, only `isMine`. Each has its buil
 
 Code: `src/reports/` ([decisions/0025](decisions/0025-reports.md)).
 
-- `POST reviews/:id/reports` — anyone, signed in or not; 202. Only published reviews (404 otherwise); not your own (403); one open report per signed-in user and review (409). A confirmation goes to the account's email, or to the email a signed-out reporter typed.
+- `POST reviews/:id/reports` — anyone, signed in or not; 202. Only published reviews (404 otherwise); not your own (403); one open report per signed-in user and review (409). A confirmation goes to the account's email, or to the email a signed-out reporter typed; `confirmationSent` in the answer says whether it went out.
 - Decisions are admin commands ([Admin](#admin)); a removal sets `reviews.status = 'removed'`, which hides the review from everyone but its author and from the scores, map and search.
 
 ## Scores

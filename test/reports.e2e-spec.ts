@@ -105,6 +105,7 @@ describe('Reports (e2e)', () => {
 			}).expect(202);
 
 			expect(reportReceivedSchema.parse(res.body)).toEqual(res.body);
+			expect(res.body.confirmationSent).toBe(true);
 			const saved = await em.fork().findOneOrFail(ReportSchema, { id: res.body.id });
 			expect(saved).toMatchObject({
 				status: 'open',
@@ -125,9 +126,23 @@ describe('Reports (e2e)', () => {
 
 			const res = await report(review.id, { language: 'uk' }).expect(202);
 
+			expect(res.body.confirmationSent).toBe(false);
 			expect(mailer.sent).toHaveLength(before);
 			const saved = await em.fork().findOneOrFail(ReportSchema, { id: res.body.id });
 			expect(saved).toMatchObject({ reporterEmail: null, reporterLanguage: null });
+		});
+
+		it('a failed confirmation still saves the report, and says it was not sent', async () => {
+			const review = await newReview(await newUser());
+			const send = vi.spyOn(mailer, 'send').mockRejectedValue(new Error('SMTP down'));
+
+			try {
+				const res = await report(review.id, { email: `r-${randomUUID()}@example.com` }).expect(202);
+				expect(res.body.confirmationSent).toBe(false);
+				expect(await em.fork().count(ReportSchema, { id: res.body.id })).toBe(1);
+			} finally {
+				send.mockRestore();
+			}
 		});
 
 		it('signed in: the account’s email and language, never the email in the body', async () => {
@@ -136,6 +151,7 @@ describe('Reports (e2e)', () => {
 			const other = `other-${randomUUID()}@example.com`;
 
 			const res = await report(review.id, { email: other }, reporter).expect(202);
+			expect(res.body.confirmationSent).toBe(true);
 
 			const saved = await em.fork().findOneOrFail(ReportSchema, { id: res.body.id });
 			expect(saved).toMatchObject({ reporterEmail: null, reporter: { id: reporter.id } });

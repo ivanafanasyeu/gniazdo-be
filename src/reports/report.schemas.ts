@@ -35,5 +35,13 @@ export const createReportSchema = z
 	.meta({ id: 'CreateReportRequest' });
 export type CreateReport = z.infer<typeof createReportSchema>;
 
-export const reportReceivedSchema = z.object({ id: z.uuid() }).meta({ id: 'ReportReceived' });
+export const reportReceivedSchema = z
+	.object({
+		id: z.uuid(),
+		confirmationSent: z.boolean().meta({
+			description:
+				'An email confirming the report was sent: false when signed out without `email`, or when sending failed',
+		}),
+	})
+	.meta({ id: 'ReportReceived' });
 export type ReportReceived = z.infer<typeof reportReceivedSchema>;
